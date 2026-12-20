@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kohra Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Kohra Map</h1>
+    <p>Nikalne se pehle dekho, kis raaste par kohra hai.</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>1. Sadak ki photo lo</h2>
+      <label class="btn">Photo lo / chuno
+        <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <img id="preview" alt="Chuni hui photo" hidden>
+      <div id="result" role="status" hidden>
+        <strong id="level"></strong>
+        <div class="meter"><span id="bar"></span></div>
+        <small id="details"></small>
+      </div>
+
+      <h2>2. Jagah batao</h2>
+      <button id="locate" class="btn secondary" type="button">Meri location</button>
+      <small>Ya map par tap karo.</small>
+      <button id="send" class="btn" type="button" disabled>Map par report bhejo</button>
+      <p id="status" role="status"></p>
+      <small>Photo aapke phone se bahar nahi jaati. Sirf score aur lagbhag jagah save hoti hai.</small>
+    </section>
+    <section class="mapwrap">
+      <div id="map"></div>
+      <p class="legend">
+        <span style="--c:#2e9e5b">Saaf / halka</span>
+        <span style="--c:#e8910c">Ghana</span>
+        <span style="--c:#d13b3b">Bahut ghana</span>
+        <span id="count"></span>
+      </p>
+    </section>
+  </main>
+  <footer>Yeh andaza hai, visibility ka meter nahi. Din ki photo par behtar chalta hai. Gaadi chalate waqt photo na lein.</footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

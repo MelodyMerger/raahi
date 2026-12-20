@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyze } from './web/fog.js';
+import { makeHandler } from './backend/handler.mjs';
+
+const W = 160, H = 120;
+// Checkerboard "scene", optionally blended towards white haze.
+function scene(fog, brightness = 1) {
+  const px = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const base = (Math.floor(x / 10) + Math.floor(y / 10)) % 2 ? 190 : 30;
+      const v = (base * (1 - fog) + 200 * fog) * brightness;
+      px.set([v, v, v, 255], (y * W + x) * 4);
+    }
+  return px;
+}
+
+test('more fog gives a higher score', () => {
+  const [clear, mid, thick] = [0, 0.5, 0.9].map((f) => analyze(scene(f), W, H).score);
+  assert.ok(clear < mid && mid < thick, `${clear} ${mid} ${thick}`);
+  assert.ok(clear <= 34, `clear=${clear}`);
+  assert.ok(thick >= 65, `thick=${thick}`);
+});
+
+test('dark photos are refused', () => {
+  assert.equal(analyze(scene(0, 0.1), W, H).ok, false);
+});
+
+const call = (h, method, body) => h({ requestContext: { http: { method } }, body });
+function fresh(clock) {
+  const items = [];
+  return makeHandler({ put: async (r) => items.push(r), since: async (t) => items.filter((r) => r.at >= t) }, clock);
+}
+
+test('saves a rounded report and lists it', async () => {
+  const h = fresh();
+  const made = await call(h, 'POST', JSON.stringify({ lat: 27.492412, lng: 77.673673, score: 71.6 }));
+  assert.equal(made.statusCode, 201);
+  const [r] = JSON.parse((await call(h, 'GET')).body).reports;
+  assert.deepEqual([r.lat, r.lng, r.score], [27.492, 77.674, 72]);
+});
+
+test('rejects bad input', async () => {
+  const h = fresh();
+  for (const body of ['nope', 'null', '{"lat":"27","lng":77,"score":1}', '{"lat":51,"lng":0,"score":1}', '{"lat":27,"lng":77,"score":101}']) {
+    assert.equal((await call(h, 'POST', body)).statusCode, 400, body);
+  }
+});
+
+test('reports expire after 3 hours', async () => {
+  let time = 1_000_000_000_000;
+  const h = fresh(() => time);
+  await call(h, 'POST', '{"lat":27,"lng":77,"score":50}');
+  time += 3 * 60 * 60 * 1000 + 1;
+  assert.equal(JSON.parse((await call(h, 'GET')).body).reports.length, 0);
+});
