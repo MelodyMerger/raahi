@@ -17,6 +17,10 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), Dec 17–20, 2026
 3. **Live map**: reports from the last 3 hours are shown, older ones fade out, and DynamoDB TTL deletes them.
 4. **Near you**: reports within 10 km of your spot are summarised, with a safety tip for the worst one.
 
+## Year-round route check
+
+Set a start and a destination to compare driving routes on air quality (Open-Meteo model), fog reports within 1 km, and greenery mapped in OpenStreetMap near the road. Winter mode favours less fog and smog; summer mode favours more greenery. Greenery depends on how well an area is mapped, and routes come from the public OSRM demo server, which often returns only one.
+
 ## AWS architecture
 
 ```
@@ -57,6 +61,7 @@ Put the `ApiUrl` output into `web/config.js`, then host the `web/` folder on AWS
 - It is an estimate, not a visibility reading in metres.
 - Works best on daytime photos; night photos are refused or less reliable.
 - Do not take photos while driving.
+- Route check uses free public services and is a guide, not a guarantee.
 
 ## Credits
 

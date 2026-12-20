@@ -1,4 +1,5 @@
 import { analyze, levelFor } from './fog.js';
+import { airAt, aqiLabel, findRoutes, rank } from './route.js';
 
 const $ = (id) => document.getElementById(id);
 const api = window.KOHRA_API;
@@ -6,6 +7,9 @@ let score = null;
 let spot = null;
 let pin = null;
 let reports = null;
+let dest = null;
+let destPin = null;
+let picking = false;
 
 const map = L.map('map').setView([27.6, 77.6], 7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -37,9 +41,67 @@ function setSpot(lat, lng) {
   else pin = L.marker(spot).addTo(map);
   refreshSend();
   showNear();
+  showAir();
+  refreshCompare();
 }
 
-map.on('click', (e) => setSpot(e.latlng.lat, e.latlng.lng));
+const refreshCompare = () => { $('compare').disabled = !spot || !dest; };
+const routeLayer = L.layerGroup().addTo(map);
+
+async function showAir() {
+  const at = spot;
+  const air = await airAt([[at.lat, at.lng]]);
+  if (at !== spot) return;
+  $('air').hidden = false;
+  $('air').textContent = air
+    ? `Air quality here: AQI ${air.aqi} (${aqiLabel(air.aqi)}), PM2.5 ${air.pm25} µg/m³. Model estimate from Open-Meteo.`
+    : 'Air quality data is unavailable right now.';
+}
+
+map.on('click', (e) => {
+  if (!picking) return setSpot(e.latlng.lat, e.latlng.lng);
+  picking = false;
+  dest = e.latlng;
+  if (destPin) destPin.setLatLng(dest);
+  else destPin = L.circleMarker(dest, { radius: 9, color: '#6a2fc4', fillOpacity: 0.9 }).addTo(map);
+  say('Destination set.');
+  refreshCompare();
+});
+
+$('pickdest').onclick = () => { picking = true; say('Tap the map to set your destination.'); };
+$('season').value = [10, 11, 0, 1].includes(new Date().getMonth()) ? 'winter' : 'summer';
+
+let found = [];
+function drawRoutes() {
+  routeLayer.clearLayers();
+  $('routes').replaceChildren();
+  const ranked = rank(found, $('season').value);
+  const lines = ranked.map((r, i) =>
+    L.polyline(r.line, { color: i ? '#8a97ad' : '#2e9e5b', weight: i ? 4 : 7 }).addTo(routeLayer));
+  ranked.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = i ? 'route' : 'route best';
+    const title = ranked.length === 1 ? 'Only route found' : i ? `Option ${i + 1}` : 'Recommended';
+    card.textContent = `${title}: ${r.km} km, ${r.minutes} min · AQI ${r.aqi ?? 'n/a'} · `
+      + `Greenery ${r.green === null ? 'n/a' : `${r.green}%`} · Fog ${r.fog === null ? 'no reports' : levelFor(r.fog).label}`;
+    card.onclick = () => map.fitBounds(lines[i].getBounds());
+    $('routes').append(card);
+  });
+  if (lines.length) map.fitBounds(lines[0].getBounds());
+}
+$('season').onchange = () => { if (found.length) drawRoutes(); };
+
+$('compare').onclick = async () => {
+  $('compare').disabled = true;
+  $('routes').textContent = 'Checking routes...';
+  try {
+    found = await findRoutes(spot, dest, reports ?? []);
+    drawRoutes();
+  } catch {
+    $('routes').textContent = 'Could not get routes. Please try again.';
+  }
+  refreshCompare();
+};
 
 $('locate').onclick = () => {
   say('Finding your location...');

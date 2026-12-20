@@ -10,7 +10,7 @@
 <body>
   <header>
     <h1>Kohra Map</h1>
-    <p>Check the fog on your route before you leave.</p>
+    <p>Fog, air and greenery on your route, before you leave.</p>
   </header>
   <main>
     <section class="card">
@@ -31,10 +31,21 @@
       <small>Or tap on the map.</small>
       <button id="send" class="btn" type="button" disabled>Send report to the map</button>
       <p id="status" role="status"></p>
+      <h2>3. Check a route (all year)</h2>
+      <small>Set your start above, then pick the destination.</small>
+      <button id="pickdest" class="btn secondary" type="button">Pick destination on map</button>
+      <select id="season" aria-label="What matters most">
+        <option value="winter">Winter: avoid fog and smog</option>
+        <option value="summer">Summer: more greenery, cleaner air</option>
+      </select>
+      <button id="compare" class="btn" type="button" disabled>Compare routes</button>
+      <div id="routes" role="status"></div>
+      <small>Route check sends your two points to OpenStreetMap-based and Open-Meteo services.</small>
       <small>Your photo never leaves your phone. Only the score and an approximate location are saved.</small>
     </section>
     <section class="mapwrap">
       <p id="near" role="status">Use your location or tap the map to see the fog near you.</p>
+      <p id="air" hidden></p>
       <div id="map"></div>
       <p class="legend">
         <span style="--c:#2e9e5b">Clear / light</span>

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze } from './web/fog.js';
+import { rank, sample } from './web/route.js';
 import { makeHandler } from './backend/handler.mjs';
 
 const W = 160, H = 120;
@@ -54,4 +55,16 @@ test('reports expire after 3 hours', async () => {
   await call(h, 'POST', '{"lat":27,"lng":77,"score":50}');
   time += 3 * 60 * 60 * 1000 + 1;
   assert.equal(JSON.parse((await call(h, 'GET')).body).reports.length, 0);
+});
+
+test('season changes which route is recommended', () => {
+  const foggy = { id: 'green', aqi: 80, fog: 90, green: 90, minutes: 20 };
+  const bare = { id: 'bare', aqi: 80, fog: null, green: 5, minutes: 20 };
+  assert.equal(rank([bare, foggy], 'summer')[0].id, 'green');
+  assert.equal(rank([foggy, bare], 'winter')[0].id, 'bare');
+});
+
+test('sample keeps both ends', () => {
+  const line = Array.from({ length: 101 }, (_, i) => [i, 0]);
+  assert.deepEqual(sample(line, 3).map((p) => p[0]), [0, 50, 100]);
 });

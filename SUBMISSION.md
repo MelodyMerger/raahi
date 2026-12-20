@@ -6,6 +6,8 @@
 
 **What we built.** A web app anyone can open on their phone. Take a photo of the road and the app scores the fog from 0 to 100 right on the device, using three signals fog creates: the dark channel rises, contrast drops and edges soften. The report goes onto a shared live map, coloured green, orange or red. Reports fade over 3 hours and then delete themselves, so the map only shows current fog. Pick your spot and the app sums up reports within 10 km and gives a safety tip. The photo never leaves the phone; only the score and a location rounded to about 100 m are saved.
 
+**Beyond winter.** You can also check air quality at your spot and compare routes by air, fog reports and mapped greenery, so the app stays useful in summer. These use OpenStreetMap-based services and Open-Meteo.
+
 **Where AWS fits.** The site is hosted on AWS Amplify. Reports go through an API Gateway HTTP API (with CORS and throttling) to a Lambda function (Node.js 22 on arm64), which validates them and stores them in DynamoDB. DynamoDB's TTL removes reports after 3 hours with no cleanup job. The whole backend is one AWS SAM template and runs inside the Free Tier.
 
 **Limits.** It is an estimate, not a visibility reading in metres, and it works best on daytime photos. The app tells people never to take photos while driving.

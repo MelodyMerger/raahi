@@ -20,5 +20,9 @@ small, footer { color: #52617a; font-size: .8rem; }
 .legend span[style]::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 5px; }
 #near { margin: 0 0 8px; padding: 12px 14px; border-radius: 10px; background: #fff; border-left: 6px solid #9aa8bd; font-weight: 600; }
 #tip { margin: 6px 0 0; font-size: .9rem; }
+#air { margin: 0 0 8px; font-size: .9rem; }
+select { padding: 10px; border-radius: 8px; border: 1px solid #c5d2e6; font-size: .9rem; }
+.route { border: 1px solid #c5d2e6; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: .85rem; cursor: pointer; }
+.route.best { border: 2px solid #2e9e5b; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) { main { grid-template-columns: 1fr; } #map { height: 55vh; } }
