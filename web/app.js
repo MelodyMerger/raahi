@@ -1,5 +1,6 @@
 import { analyze, levelFor } from './fog.js';
 import { airAt, aqiLabel, findRoutes, rank } from './route.js';
+import { bestHour, forecast, hourCost } from './weather.js';
 
 const $ = (id) => document.getElementById(id);
 const api = window.KOHRA_API;
@@ -10,6 +11,8 @@ let reports = null;
 let dest = null;
 let destPin = null;
 let picking = false;
+const HAZARDS = { waterlogging: 'Waterlogging', pothole: 'Bad potholes', blocked: 'Road blocked' };
+const isFog = (r) => !HAZARDS[r.type];
 
 const map = L.map('map').setView([27.6, 77.6], 7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -23,15 +26,18 @@ const refreshSend = () => { $('send').disabled = score === null || !spot; };
 // Summarise reports within 10 km of the chosen spot.
 function showNear() {
   if (!spot || !reports) return;
-  const near = reports.filter((r) => map.distance(spot, [r.lat, r.lng]) <= 10000);
+  const all = reports.filter((r) => map.distance(spot, [r.lat, r.lng]) <= 10000);
+  const near = all.filter(isFog);
+  const problems = all.length - near.length;
+  const extra = problems ? ` Road problems nearby: ${problems}.` : '';
   const box = $('near');
   if (!near.length) {
-    box.textContent = 'No recent reports within 10 km. Be the first to send one.';
+    box.textContent = `No recent fog reports within 10 km.${extra}`;
     box.style.borderLeftColor = '#9aa8bd';
     return;
   }
   const worst = levelFor(Math.max(...near.map((r) => r.score)));
-  box.textContent = `${near.length} report(s) within 10 km. Worst: ${worst.label}. ${worst.tip}`;
+  box.textContent = `${near.length} report(s) within 10 km. Worst: ${worst.label}. ${worst.tip}${extra}`;
   box.style.borderLeftColor = worst.color;
 }
 
@@ -42,6 +48,9 @@ function setSpot(lat, lng) {
   refreshSend();
   showNear();
   showAir();
+  $('when').disabled = false;
+  $('sendhazard').disabled = false;
+  $('whenout').textContent = '';
   refreshCompare();
 }
 
@@ -83,7 +92,7 @@ function drawRoutes() {
     card.className = i ? 'route' : 'route best';
     const title = ranked.length === 1 ? 'Only route found' : i ? `Option ${i + 1}` : 'Recommended';
     card.textContent = `${title}: ${r.km} km, ${r.minutes} min · AQI ${r.aqi ?? 'n/a'} · `
-      + `Greenery ${r.green === null ? 'n/a' : `${r.green}%`} · Fog ${r.fog === null ? 'no reports' : levelFor(r.fog).label}`;
+      + `Greenery ${r.green === null ? 'n/a' : `${r.green}%`} · Fog ${r.fog === null ? 'no reports' : levelFor(r.fog).label} · Road problems ${r.hazards}`;
     card.onclick = () => map.fitBounds(lines[i].getBounds());
     $('routes').append(card);
   });
@@ -95,7 +104,11 @@ $('compare').onclick = async () => {
   $('compare').disabled = true;
   $('routes').textContent = 'Checking routes...';
   try {
-    found = await findRoutes(spot, dest, reports ?? []);
+    found = await findRoutes(spot, dest, (reports ?? []).filter(isFog));
+    const hazards = (reports ?? []).filter((r) => !isFog(r));
+    for (const r of found) {
+      r.hazards = hazards.filter((h) => r.line.some((p) => map.distance(p, [h.lat, h.lng]) <= 300)).length;
+    }
     drawRoutes();
   } catch {
     $('routes').textContent = 'Could not get routes. Please try again.';
@@ -169,12 +182,18 @@ async function load() {
       const level = levelFor(r.score);
       const mins = Math.max(0, Math.round((Date.now() - r.at) / 60000));
       // Older reports fade out; they disappear after 3 hours.
+      if (!isFog(r)) {
+        L.circleMarker([r.lat, r.lng], { radius: 9, color: '#6b3f1d', fillOpacity: 0.85 })
+          .bindPopup(`${HAZARDS[r.type]}, ${mins} min ago`)
+          .addTo(layer);
+        continue;
+      }
       const fade = Math.max(0.25, 1 - mins / 180);
       L.circleMarker([r.lat, r.lng], { radius: 14, color: level.color, fillOpacity: 0.7 * fade, opacity: fade })
         .bindPopup(`${level.label} (${r.score}/100), ${mins} min ago`)
         .addTo(layer);
     }
-    $('count').textContent = `${reports.length} report(s) in the last 3 hours`;
+    $('count').textContent = `${reports.length} active report(s)`;
     showNear();
   } catch {
     $('count').textContent = 'Could not load reports';
@@ -202,3 +221,37 @@ $('send').onclick = async () => {
 
 load();
 setInterval(load, 15000);
+
+$('when').onclick = async () => {
+  const at = spot;
+  $('whenout').textContent = 'Checking the forecast...';
+  try {
+    const hours = await forecast(at.lat, at.lng);
+    if (at !== spot) return;
+    const best = bestHour(hours);
+    const clock = (h) => h.time.slice(11, 16);
+    const why = hourCost(hours[0]).reasons;
+    const left = hourCost(best).reasons;
+    $('whenout').textContent = `Right now: feels like ${Math.round(hours[0].feels)}°C${why.length ? `, watch out for ${why.join(', ')}` : ', conditions look fine'}. `
+      + `Best time: around ${clock(best)} (feels like ${Math.round(best.feels)}°C${left.length ? `, still ${left.join(', ')}` : ''}).`;
+  } catch {
+    $('whenout').textContent = 'Forecast is unavailable right now.';
+  }
+};
+
+$('sendhazard').onclick = async () => {
+  $('sendhazard').disabled = true;
+  try {
+    const res = await fetch(`${api}/reports`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...spot, type: $('hazard').value }),
+    });
+    if (!res.ok) throw new Error(res.status);
+    say('Road problem added to the map.');
+    await load();
+  } catch {
+    say('Report not sent. Please try again.');
+  }
+  $('sendhazard').disabled = false;
+};

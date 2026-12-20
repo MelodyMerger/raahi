@@ -24,7 +24,7 @@ export function rank(routes, season) {
   const fastest = Math.min(...routes.map((r) => r.minutes));
   const cost = (r) =>
     w.air * ((r.aqi ?? 100) / 100) + w.fog * ((r.fog ?? 0) / 100)
-    + w.green * (1 - (r.green ?? 0) / 100) + w.time * (r.minutes / fastest - 1);
+    + 0.5 * (r.hazards ?? 0) + w.green * (1 - (r.green ?? 0) / 100) + w.time * (r.minutes / fastest - 1);
   return [...routes].sort((a, b) => cost(a) - cost(b));
 }
 

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze } from './web/fog.js';
 import { rank, sample } from './web/route.js';
+import { bestHour } from './web/weather.js';
 import { makeHandler } from './backend/handler.mjs';
 
 const W = 160, H = 120;
@@ -67,4 +68,18 @@ test('season changes which route is recommended', () => {
 test('sample keeps both ends', () => {
   const line = Array.from({ length: 101 }, (_, i) => [i, 0]);
   assert.deepEqual(sample(line, 3).map((p) => p[0]), [0, 50, 100]);
+});
+
+test('picks the most comfortable hour', () => {
+  const hours = [{ feels: 42, uv: 9 }, { feels: 28, rain: 90 }, { feels: 29, rain: 0 }];
+  assert.equal(bestHour(hours), hours[2]);
+});
+
+test('road problems outlive fog reports and bad types are refused', async () => {
+  let time = 1_000_000_000_000;
+  const h = fresh(() => time);
+  assert.equal((await call(h, 'POST', '{"lat":27,"lng":77,"type":"pothole"}')).statusCode, 201);
+  assert.equal((await call(h, 'POST', '{"lat":27,"lng":77,"type":"toString"}')).statusCode, 400);
+  time += 4 * 60 * 60 * 1000;
+  assert.equal(JSON.parse((await call(h, 'GET')).body).reports.length, 1);
 });

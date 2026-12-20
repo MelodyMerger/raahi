@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kohra Map</title>
+  <title>Raahi</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Kohra Map</h1>
-    <p>Fog, air and greenery on your route, before you leave.</p>
+    <h1>Raahi</h1>
+    <p>Know your road before you go.</p>
   </header>
   <main>
     <section class="card">
@@ -41,6 +41,16 @@
       <button id="compare" class="btn" type="button" disabled>Compare routes</button>
       <div id="routes" role="status"></div>
       <small>Route check sends your two points to OpenStreetMap-based and Open-Meteo services.</small>
+      <h2>4. When should I leave?</h2>
+      <button id="when" class="btn secondary" type="button" disabled>Best time in the next 12 hours</button>
+      <p id="whenout" role="status"></p>
+      <h2>5. Report a road problem here</h2>
+      <select id="hazard" aria-label="Road problem">
+        <option value="waterlogging">Waterlogging</option>
+        <option value="pothole">Bad potholes</option>
+        <option value="blocked">Road blocked</option>
+      </select>
+      <button id="sendhazard" class="btn secondary" type="button" disabled>Report problem at this spot</button>
       <small>Your photo never leaves your phone. Only the score and an approximate location are saved.</small>
     </section>
     <section class="mapwrap">
@@ -51,6 +61,7 @@
         <span style="--c:#2e9e5b">Clear / light</span>
         <span style="--c:#e8910c">Dense</span>
         <span style="--c:#d13b3b">Very dense</span>
+        <span style="--c:#6b3f1d">Road problem</span>
         <span id="count"></span>
       </p>
     </section>

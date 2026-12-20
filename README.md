@@ -1,6 +1,6 @@
-# Kohra Map
+# Raahi
 
-Crowdsourced fog map for North Indian winters. Point your phone camera at the road, the app estimates how dense the fog is, and your report shows up on a shared map so others can check a route before they leave.
+A road companion for Indian travellers, starting with winter fog. Point your phone camera at the road, the app estimates how dense the fog is, and your report shows up on a shared map so others can check a route before they leave.
 
 **Live app:** https://main.dxgt72pjwntdg.amplifyapp.com
 
@@ -21,6 +21,11 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), Dec 17–20, 2026
 
 Set a start and a destination to compare driving routes on air quality (Open-Meteo model), fog reports within 1 km, and greenery mapped in OpenStreetMap near the road. Winter mode favours less fog and smog; summer mode favours more greenery. Greenery depends on how well an area is mapped, and routes come from the public OSRM demo server, which often returns only one.
 
+## More all-year tools
+
+- **When should I leave?** Picks the most comfortable of the next 12 hours from forecast heat, rain, sun, visibility and air quality.
+- **Road problems:** report waterlogging, potholes or a blocked road. These stay for 24 hours and count against a route in the comparison.
+
 ## AWS architecture
 
 ```
@@ -31,7 +36,7 @@ API Gateway HTTP API (CORS, throttling 10 req/s)
    ▼
 Lambda (Node.js 22, arm64)  ── backend/handler.mjs
    ▼
-DynamoDB (on-demand, TTL = 3 h)
+DynamoDB (on-demand, TTL: fog 3 h, road problems 24 h)
 ```
 
 Everything is defined in `template.yaml` (AWS SAM) and fits in the AWS Free Tier.
