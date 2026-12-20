@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { analyze } from './web/fog.js';
 import { rank, sample } from './web/route.js';
 import { bestHour } from './web/weather.js';
+import { nearest } from './web/nearby.js';
 import { makeHandler } from './backend/handler.mjs';
 
 const W = 160, H = 120;
@@ -82,4 +83,13 @@ test('road problems outlive fog reports and bad types are refused', async () => 
   assert.equal((await call(h, 'POST', '{"lat":27,"lng":77,"type":"toString"}')).statusCode, 400);
   time += 4 * 60 * 60 * 1000;
   assert.equal(JSON.parse((await call(h, 'GET')).body).reports.length, 1);
+});
+
+test('lists the nearest emergency places first and skips others', () => {
+  const found = nearest([
+    { lat: 27.02, lon: 77, tags: { amenity: 'hospital', name: 'Far' } },
+    { center: { lat: 27.01, lon: 77 }, tags: { amenity: 'hospital', name: 'Near' } },
+    { lat: 27, lon: 77, tags: { amenity: 'cafe' } },
+  ], { lat: 27, lng: 77 }, 1);
+  assert.deepEqual(found.map((p) => p.name), ['Near']);
 });

@@ -23,6 +23,8 @@ Set a start and a destination to compare driving routes on air quality (Open-Met
 
 ## More all-year tools
 
+- **Emergency button:** 112, plus the nearest hospitals, police stations, pharmacies and blood banks within 5 km, with directions.
+- **Public toilets:** the nearest ones, marked when tagged wheelchair accessible. Both use OpenStreetMap, so coverage varies.
 - **When should I leave?** Picks the most comfortable of the next 12 hours from forecast heat, rain, sun, visibility and air quality.
 - **Road problems:** report waterlogging, potholes or a blocked road. These stay for 24 hours and count against a route in the comparison.
 

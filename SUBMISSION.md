@@ -10,6 +10,8 @@
 
 You can also see the best time to leave in the next 12 hours, and report waterlogging, potholes or a blocked road, which stay for 24 hours.
 
+An emergency button lists 112 and the nearest hospital, police station, pharmacy and blood bank, and another finds public toilets.
+
 **Where AWS fits.** The site is hosted on AWS Amplify. Reports go through an API Gateway HTTP API (with CORS and throttling) to a Lambda function (Node.js 22 on arm64), which validates them and stores them in DynamoDB. DynamoDB's TTL removes reports after 3 hours with no cleanup job. The whole backend is one AWS SAM template and runs inside the Free Tier.
 
 **Limits.** It is an estimate, not a visibility reading in metres, and it works best on daytime photos. The app tells people never to take photos while driving.

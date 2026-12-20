@@ -1,6 +1,7 @@
 import { analyze, levelFor } from './fog.js';
 import { airAt, aqiLabel, findRoutes, rank } from './route.js';
 import { bestHour, forecast, hourCost } from './weather.js';
+import { KINDS, findNearby } from './nearby.js';
 
 const $ = (id) => document.getElementById(id);
 const api = window.KOHRA_API;
@@ -255,3 +256,52 @@ $('sendhazard').onclick = async () => {
   }
   $('sendhazard').disabled = false;
 };
+
+const placeLayer = L.layerGroup().addTo(map);
+
+function link(text, href) {
+  const a = Object.assign(document.createElement('a'), { textContent: text, href, rel: 'noopener' });
+  if (!href.startsWith('tel:')) a.target = '_blank';
+  return a;
+}
+
+async function showPlaces(group) {
+  const box = $('places');
+  const head = group === 'sos' ? [link('Call 112 (national emergency number)', 'tel:112')] : [];
+  const show = (...items) => box.replaceChildren(...[...head, ...items].map((item) => {
+    const row = document.createElement('div');
+    row.className = 'route';
+    row.append(...[item].flat());
+    return row;
+  }));
+  if (!spot) {
+    show('Finding your location...');
+    try {
+      const { coords } = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { timeout: 10000 }));
+      setSpot(coords.latitude, coords.longitude);
+      map.setView(spot, 14);
+    } catch {
+      show('Could not get your location. Tap on the map, then press the button again.');
+      return;
+    }
+  }
+  const at = spot;
+  const search = group === 'sos' ? 'hospital' : 'public toilet';
+  const fallback = link(`Search "${search}" on Google Maps`, `https://www.google.com/maps/search/${encodeURIComponent(search)}/@${at.lat},${at.lng},15z`);
+  show('Searching within 5 km...');
+  placeLayer.clearLayers();
+  try {
+    const places = await findNearby(at, group);
+    show(...places.map((p) => {
+      L.circleMarker([p.lat, p.lng], { radius: 7, color: '#c62828' }).bindTooltip(KINDS[p.kind]).addTo(placeLayer);
+      const info = `${KINDS[p.kind]}: ${p.name}, ${(p.metres / 1000).toFixed(1)} km${p.allHours ? ', open 24/7' : ''}${p.wheelchair ? ', wheelchair accessible' : ''}. `;
+      const go = link('Directions', `https://www.google.com/maps/dir/?api=1&origin=${at.lat},${at.lng}&destination=${p.lat},${p.lng}`);
+      return p.phone ? [info, go, ' · ', link('Call', `tel:${p.phone.split(';')[0]}`)] : [info, go];
+    }), places.length ? 'From OpenStreetMap, so some places may be missing.' : 'Nothing is mapped within 5 km.', fallback);
+  } catch {
+    show('The map data server is busy.', fallback);
+  }
+}
+
+$('sos').onclick = () => showPlaces('sos');
+$('toilets').onclick = () => showPlaces('toilets');

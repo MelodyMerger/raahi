@@ -10,7 +10,7 @@ const handler = makeHandler({
   since: async (t) => items.filter((r) => r.at >= t),
 });
 
-const FILES = ['index.html', 'app.js', 'fog.js', 'route.js', 'weather.js', 'config.js', 'style.css'];
+const FILES = ['index.html', 'app.js', 'fog.js', 'route.js', 'weather.js', 'nearby.js', 'config.js', 'style.css'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const port = process.env.PORT || 5173;
 
