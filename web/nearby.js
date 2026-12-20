@@ -26,22 +26,38 @@ export function nearest(elements, spot, limit) {
   return Object.keys(KINDS).flatMap((k) => places.filter((p) => p.kind === k).slice(0, limit));
 }
 
+const WANTED = {
+  sos: { hospital: 'hospital', police: 'police', pharmacy: 'pharmacy', blood_bank: 'blood bank' },
+  toilets: { toilets: 'toilets' },
+};
+
+/** Searches OpenStreetMap's Nominatim, one request per second as its usage policy asks. */
 export async function findNearby(spot, group) {
-  const around = `(around:5000,${spot.lat.toFixed(5)},${spot.lng.toFixed(5)})`;
-  const filters = group === 'toilets'
-    ? [`nwr${around}[amenity=toilets];`]
-    : [`nwr${around}[amenity~"^(hospital|police|pharmacy)$"];`, `nwr${around}[healthcare=blood_bank];`];
-  const query = `[out:json][timeout:15];(${filters.join('')});out center 400;`;
-  for (let attempt = 1; ; attempt++) {
+  const box = [spot.lng - 0.05, spot.lat + 0.045, spot.lng + 0.05, spot.lat - 0.045].map((v) => v.toFixed(5));
+  const elements = [];
+  let failed = 0;
+  const wanted = Object.entries(WANTED[group]);
+  for (const [i, [kind, term]] of wanted.entries()) {
+    if (i) await new Promise((done) => setTimeout(done, 1100));
     try {
-      const res = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST', body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(20000),
-      });
+      const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&bounded=1&limit=20'
+        + `&extratags=1&namedetails=1&q=${encodeURIComponent(term)}&viewbox=${box}`, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(res.status);
-      return nearest((await res.json()).elements, spot, group === 'toilets' ? 5 : 2);
-    } catch (error) {
-      if (attempt === 3) throw error;
-      await new Promise((done) => setTimeout(done, 2000 * attempt));
+      for (const r of await res.json()) {
+        elements.push({
+          lat: Number(r.lat), lon: Number(r.lon),
+          tags: {
+            ...r.extratags,
+            ...(kind === 'blood_bank' ? { healthcare: 'blood_bank' } : { amenity: kind }),
+            name: r.name || undefined,
+            'name:en': r.namedetails?.['name:en'],
+          },
+        });
+      }
+    } catch {
+      failed += 1;
     }
   }
+  if (failed === wanted.length) throw new Error('place search unavailable');
+  return nearest(elements, spot, group === 'toilets' ? 5 : 2);
 }
