@@ -14,9 +14,6 @@
   </header>
   <main>
     <section class="card">
-      <button id="sos" class="btn sos" type="button">Emergency: hospital, police, pharmacy</button>
-      <button id="toilets" class="btn secondary" type="button">Public toilets nearby</button>
-      <div id="places" role="status"></div>
       <h2>1. Take a photo of the road</h2>
       <label class="btn">Take or choose a photo
         <input id="photo" type="file" accept="image/*" capture="environment" hidden>
@@ -34,6 +31,9 @@
       <small>Or tap on the map.</small>
       <button id="send" class="btn" type="button" disabled>Send report to the map</button>
       <p id="status" role="status"></p>
+      <button id="sos" class="btn sos" type="button">Emergency: hospital, police, pharmacy</button>
+      <button id="toilets" class="btn secondary" type="button">Public toilets nearby</button>
+      <div id="places" role="status"></div>
       <h2>3. Check a route (all year)</h2>
       <small>Set your start above, then pick the destination.</small>
       <button id="pickdest" class="btn secondary" type="button">Pick destination on map</button>
