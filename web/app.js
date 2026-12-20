@@ -5,6 +5,7 @@ const api = window.KOHRA_API;
 let score = null;
 let spot = null;
 let pin = null;
+let reports = null;
 
 const map = L.map('map').setView([27.6, 77.6], 7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -15,11 +16,27 @@ const layer = L.layerGroup().addTo(map);
 const say = (text) => { $('status').textContent = text; };
 const refreshSend = () => { $('send').disabled = score === null || !spot; };
 
+// Summarise reports within 10 km of the chosen spot.
+function showNear() {
+  if (!spot || !reports) return;
+  const near = reports.filter((r) => map.distance(spot, [r.lat, r.lng]) <= 10000);
+  const box = $('near');
+  if (!near.length) {
+    box.textContent = '10 km ke andar koi taaza report nahi. Pehli report aap bhejo.';
+    box.style.borderLeftColor = '#9aa8bd';
+    return;
+  }
+  const worst = levelFor(Math.max(...near.map((r) => r.score)));
+  box.textContent = `10 km ke andar ${near.length} report. Sabse kharab: ${worst.label}. ${worst.tip}`;
+  box.style.borderLeftColor = worst.color;
+}
+
 function setSpot(lat, lng) {
   spot = { lat, lng };
   if (pin) pin.setLatLng(spot);
   else pin = L.marker(spot).addTo(map);
   refreshSend();
+  showNear();
 }
 
 map.on('click', (e) => setSpot(e.latlng.lat, e.latlng.lng));
@@ -63,6 +80,7 @@ $('photo').onchange = async (e) => {
     $('level').textContent = result.reason;
     $('bar').style.width = '0';
     $('details').textContent = '';
+    $('tip').textContent = '';
     return;
   }
   score = result.score;
@@ -74,6 +92,7 @@ $('photo').onchange = async (e) => {
   const pct = (v) => Math.round(v * 100);
   const { haze, flatness, blur } = result.parts;
   $('details').textContent = `Dhundh ${pct(haze)} · Feeka-pan ${pct(flatness)} · Dhundhle kinare ${pct(blur)}`;
+  $('tip').textContent = level.tip;
   say('');
   refreshSend();
 };
@@ -82,7 +101,7 @@ async function load() {
   try {
     const res = await fetch(`${api}/reports`);
     if (!res.ok) throw new Error(res.status);
-    const { reports } = await res.json();
+    ({ reports } = await res.json());
     layer.clearLayers();
     for (const r of reports) {
       const level = levelFor(r.score);
@@ -94,6 +113,7 @@ async function load() {
         .addTo(layer);
     }
     $('count').textContent = `${reports.length} report (pichhle 3 ghante)`;
+    showNear();
   } catch {
     $('count').textContent = 'Reports load nahi hui';
   }

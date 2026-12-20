@@ -2,9 +2,9 @@
 // Fog lifts dark pixels, flattens contrast and softens edges; we measure all three.
 
 export const LEVELS = [
-  { max: 34, id: 'clear', label: 'Saaf / halka', color: '#2e9e5b' },
-  { max: 64, id: 'dense', label: 'Ghana kohra', color: '#e8910c' },
-  { max: 100, id: 'very-dense', label: 'Bahut ghana', color: '#d13b3b' },
+  { max: 34, id: 'clear', label: 'Saaf / halka', color: '#2e9e5b', tip: 'Raasta theek dikh raha hai, phir bhi speed par dhyan rakho.' },
+  { max: 64, id: 'dense', label: 'Ghana kohra', color: '#e8910c', tip: 'Low beam aur fog light chalao, gaadiyon se doori rakho.' },
+  { max: 100, id: 'very-dense', label: 'Bahut ghana', color: '#d13b3b', tip: 'Ho sake to safar taalo. Nikalna pade to dheere chalo aur ghar par bata do.' },
 ];
 
 export const levelFor = (score) => LEVELS.find((l) => score <= l.max) ?? LEVELS.at(-1);

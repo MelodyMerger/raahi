@@ -2,6 +2,8 @@
 
 Crowdsourced fog map for North Indian winters. Point your phone camera at the road, the app estimates how dense the fog is, and your report shows up on a shared map so others can check a route before they leave.
 
+**Live app:** https://main.dxgt72pjwntdg.amplifyapp.com
+
 Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), Dec 17–20, 2026.
 
 ## How it works
@@ -13,6 +15,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), Dec 17–20, 2026
    The top quarter (usually sky) is skipped, and dark photos are refused. The photo never leaves the phone.
 2. **Report**: only the score and a location rounded to about 100 m are sent.
 3. **Live map**: reports from the last 3 hours are shown, older ones fade out, and DynamoDB TTL deletes them.
+4. **Near you**: reports within 10 km of your spot are summarised, with a safety tip for the worst one.
 
 ## AWS architecture
 
@@ -47,7 +50,7 @@ sam build
 sam deploy --guided
 ```
 
-Copy the `ApiUrl` output into `web/config.js`, then host the `web/` folder on AWS Amplify Hosting (drag and drop the folder, or connect the repo).
+Put the `ApiUrl` output into `web/config.js`, then host the `web/` folder on AWS Amplify Hosting (drag and drop the folder, or connect the repo).
 
 ## Limits
 
