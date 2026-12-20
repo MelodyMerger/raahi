@@ -22,12 +22,12 @@ function showNear() {
   const near = reports.filter((r) => map.distance(spot, [r.lat, r.lng]) <= 10000);
   const box = $('near');
   if (!near.length) {
-    box.textContent = '10 km ke andar koi taaza report nahi. Pehli report aap bhejo.';
+    box.textContent = 'No recent reports within 10 km. Be the first to send one.';
     box.style.borderLeftColor = '#9aa8bd';
     return;
   }
   const worst = levelFor(Math.max(...near.map((r) => r.score)));
-  box.textContent = `10 km ke andar ${near.length} report. Sabse kharab: ${worst.label}. ${worst.tip}`;
+  box.textContent = `${near.length} report(s) within 10 km. Worst: ${worst.label}. ${worst.tip}`;
   box.style.borderLeftColor = worst.color;
 }
 
@@ -42,14 +42,14 @@ function setSpot(lat, lng) {
 map.on('click', (e) => setSpot(e.latlng.lat, e.latlng.lng));
 
 $('locate').onclick = () => {
-  say('Location dhoondh rahe hain...');
+  say('Finding your location...');
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
       setSpot(coords.latitude, coords.longitude);
       map.setView(spot, 13);
-      say('Location mil gayi.');
+      say('Location found.');
     },
-    () => say('Location nahi mili. Map par tap karke jagah chuno.'),
+    () => say('Could not get your location. Tap on the map instead.'),
     { timeout: 10000 },
   );
 };
@@ -63,7 +63,7 @@ $('photo').onchange = async (e) => {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    say('Yeh photo khul nahi paayi. JPG ya PNG chuno.');
+    say('Could not open this photo. Choose a JPG or PNG.');
     return;
   }
   const width = 320;
@@ -91,7 +91,7 @@ $('photo').onchange = async (e) => {
   $('bar').style.background = level.color;
   const pct = (v) => Math.round(v * 100);
   const { haze, flatness, blur } = result.parts;
-  $('details').textContent = `Dhundh ${pct(haze)} · Feeka-pan ${pct(flatness)} · Dhundhle kinare ${pct(blur)}`;
+  $('details').textContent = `Haze ${pct(haze)} · Flatness ${pct(flatness)} · Blur ${pct(blur)}`;
   $('tip').textContent = level.tip;
   say('');
   refreshSend();
@@ -109,19 +109,19 @@ async function load() {
       // Older reports fade out; they disappear after 3 hours.
       const fade = Math.max(0.25, 1 - mins / 180);
       L.circleMarker([r.lat, r.lng], { radius: 14, color: level.color, fillOpacity: 0.7 * fade, opacity: fade })
-        .bindPopup(`${level.label} (${r.score}/100), ${mins} min pehle`)
+        .bindPopup(`${level.label} (${r.score}/100), ${mins} min ago`)
         .addTo(layer);
     }
-    $('count').textContent = `${reports.length} report (pichhle 3 ghante)`;
+    $('count').textContent = `${reports.length} report(s) in the last 3 hours`;
     showNear();
   } catch {
-    $('count').textContent = 'Reports load nahi hui';
+    $('count').textContent = 'Could not load reports';
   }
 }
 
 $('send').onclick = async () => {
   $('send').disabled = true;
-  say('Bhej rahe hain...');
+  say('Sending...');
   try {
     const res = await fetch(`${api}/reports`, {
       method: 'POST',
@@ -129,11 +129,11 @@ $('send').onclick = async () => {
       body: JSON.stringify({ ...spot, score }),
     });
     if (!res.ok) throw new Error(res.status);
-    say('Report map par aa gayi. Shukriya!');
+    say('Your report is on the map. Thank you!');
     score = null; // one report per photo
     await load();
   } catch {
-    say('Report nahi gayi. Dobara koshish karo.');
+    say('Report not sent. Please try again.');
     refreshSend();
   }
 };

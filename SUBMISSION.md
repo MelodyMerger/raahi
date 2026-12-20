@@ -14,14 +14,12 @@
 
 ---
 
-# Demo video script (under 3 minutes)
+# Demo video narration (under 3 minutes)
 
-| Time | On screen | Say |
-|---|---|---|
-| 0:00–0:20 | Foggy road photo or clip | "Winter mein North India ka kohra har saal accidents ka reason banta hai. Weather app poore sheher ka ek number deta hai, par kohra har sadak par alag hota hai." |
-| 0:20–0:35 | App home screen | "Kohra Map ek shared live fog map hai. Photo lo, aur sabko pata chal jaata hai ki kahan kohra hai." |
-| 0:35–1:10 | Upload a clear road photo, then a foggy one | "Saaf photo: score kam, green. Kohre wali photo: score upar, red. Ye score phone par hi banta hai: dhundh, contrast aur dhundhle kinare naap kar. Photo kahin upload nahi hoti." |
-| 1:10–1:35 | Tap the map, send report, pin appears | "Jagah chuno, report bhejo, aur ye turant map par aa jaati hai. Purani reports fade hoti hain aur 3 ghante baad hat jaati hain." |
-| 1:35–2:20 | AWS console: Lambda, API Gateway, DynamoDB items, Amplify app | "Website AWS Amplify par hai. Report API Gateway se Lambda tak jaati hai, Lambda check karke DynamoDB mein rakhta hai. DynamoDB ka TTL purani reports khud delete karta hai. Poora backend ek SAM template hai, Free Tier mein." |
-| 2:20–2:45 | Phone view of the map | "College jaane wale students, delivery riders, aur subah nikalne wale log, sab nikalne se pehle raasta dekh sakte hain." |
-| 2:45–2:55 | Title card with repo link | "Kohra Map. Pehle dekho, phir niklo." |
+1. Winter in North India means fog. It causes road accidents and stranded commuters. Weather apps give one number for a whole city, but fog changes from one road to the next.
+2. This is Kohra Map. Take a photo of the road, and everyone can see where the fog is.
+3. A clear road scores low and shows green.
+4. The same road in thick fog scores high and shows red, with a safety tip. The photo is never uploaded.
+5. Pick the spot, send the report, and it appears on the map with a 10 km summary.
+6. The site is hosted on AWS Amplify. API Gateway, Lambda and DynamoDB handle the reports, and TTL removes old ones.
+7. Kohra Map. Check the fog before you leave.

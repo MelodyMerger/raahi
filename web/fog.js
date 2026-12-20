@@ -2,9 +2,9 @@
 // Fog lifts dark pixels, flattens contrast and softens edges; we measure all three.
 
 export const LEVELS = [
-  { max: 34, id: 'clear', label: 'Saaf / halka', color: '#2e9e5b', tip: 'Raasta theek dikh raha hai, phir bhi speed par dhyan rakho.' },
-  { max: 64, id: 'dense', label: 'Ghana kohra', color: '#e8910c', tip: 'Low beam aur fog light chalao, gaadiyon se doori rakho.' },
-  { max: 100, id: 'very-dense', label: 'Bahut ghana', color: '#d13b3b', tip: 'Ho sake to safar taalo. Nikalna pade to dheere chalo aur ghar par bata do.' },
+  { max: 34, id: 'clear', label: 'Clear / light', color: '#2e9e5b', tip: 'The road looks fine. Still, watch your speed.' },
+  { max: 64, id: 'dense', label: 'Dense fog', color: '#e8910c', tip: 'Use low beam and fog lamps, and keep your distance.' },
+  { max: 100, id: 'very-dense', label: 'Very dense', color: '#d13b3b', tip: 'Delay the trip if you can. If you must go, drive slowly and tell someone at home.' },
 ];
 
 export const levelFor = (score) => LEVELS.find((l) => score <= l.max) ?? LEVELS.at(-1);
@@ -27,7 +27,7 @@ export function analyze(rgba, width, height) {
   }
 
   const mean = luma.reduce((s, v) => s + v, 0) / luma.length;
-  if (mean < 0.22) return { ok: false, reason: 'Photo bahut andheri hai. Din ki roshni mein dobara lein.' };
+  if (mean < 0.22) return { ok: false, reason: 'This photo is too dark. Try again in daylight.' };
 
   const contrast = Math.sqrt(luma.reduce((s, v) => s + (v - mean) ** 2, 0) / luma.length);
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi-Latn">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,15 +10,15 @@
 <body>
   <header>
     <h1>Kohra Map</h1>
-    <p>Nikalne se pehle dekho, kis raaste par kohra hai.</p>
+    <p>Check the fog on your route before you leave.</p>
   </header>
   <main>
     <section class="card">
-      <h2>1. Sadak ki photo lo</h2>
-      <label class="btn">Photo lo / chuno
+      <h2>1. Take a photo of the road</h2>
+      <label class="btn">Take or choose a photo
         <input id="photo" type="file" accept="image/*" capture="environment" hidden>
       </label>
-      <img id="preview" alt="Chuni hui photo" hidden>
+      <img id="preview" alt="Selected photo" hidden>
       <div id="result" role="status" hidden>
         <strong id="level"></strong>
         <div class="meter"><span id="bar"></span></div>
@@ -26,25 +26,25 @@
         <p id="tip"></p>
       </div>
 
-      <h2>2. Jagah batao</h2>
-      <button id="locate" class="btn secondary" type="button">Meri location</button>
-      <small>Ya map par tap karo.</small>
-      <button id="send" class="btn" type="button" disabled>Map par report bhejo</button>
+      <h2>2. Set the location</h2>
+      <button id="locate" class="btn secondary" type="button">Use my location</button>
+      <small>Or tap on the map.</small>
+      <button id="send" class="btn" type="button" disabled>Send report to the map</button>
       <p id="status" role="status"></p>
-      <small>Photo aapke phone se bahar nahi jaati. Sirf score aur lagbhag jagah save hoti hai.</small>
+      <small>Your photo never leaves your phone. Only the score and an approximate location are saved.</small>
     </section>
     <section class="mapwrap">
-      <p id="near" role="status">"Meri location" dabao ya map par tap karo, aas-paas ka haal yahan dikhega.</p>
+      <p id="near" role="status">Use your location or tap the map to see the fog near you.</p>
       <div id="map"></div>
       <p class="legend">
-        <span style="--c:#2e9e5b">Saaf / halka</span>
-        <span style="--c:#e8910c">Ghana</span>
-        <span style="--c:#d13b3b">Bahut ghana</span>
+        <span style="--c:#2e9e5b">Clear / light</span>
+        <span style="--c:#e8910c">Dense</span>
+        <span style="--c:#d13b3b">Very dense</span>
         <span id="count"></span>
       </p>
     </section>
   </main>
-  <footer>Yeh andaza hai, visibility ka meter nahi. Din ki photo par behtar chalta hai. Gaadi chalate waqt photo na lein.</footer>
+  <footer>This is an estimate, not a visibility meter. It works best on daytime photos. Never take photos while driving.</footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="config.js"></script>
   <script type="module" src="app.js"></script>
