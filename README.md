@@ -11,7 +11,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), Dec 17–20, 2026
 1. **Fog estimate on the device** (`web/fog.js`): the photo is shrunk to 320 px wide and scored 0–100 from three signals fog creates:
    - *haze*: the dark channel (darkest pixel in each 8×8 patch) rises as fog adds light,
    - *flatness*: overall contrast drops,
-   - *blur*: edges get softer.
+   - *blur*: even the strongest edges get softer.
    The top quarter (usually sky) is skipped, and dark photos are refused. The photo never leaves the phone.
 2. **Report**: only the score and a location rounded to about 100 m are sent.
 3. **Live map**: reports from the last 3 hours are shown, older ones fade out, and DynamoDB TTL deletes them.

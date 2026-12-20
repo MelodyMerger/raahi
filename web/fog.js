@@ -45,19 +45,21 @@ export function analyze(rgba, width, height) {
   }
   dark /= patches;
 
-  let edge = 0;
+  // Sharpness of the strongest edges. An average would punish plain road or walls on a clear day.
+  const grads = new Float32Array((width - 1) * (h - 1));
   for (let y = 0; y < h - 1; y++) {
     for (let x = 0; x < width - 1; x++) {
       const i = y * width + x;
-      edge += Math.abs(luma[i] - luma[i + 1]) + Math.abs(luma[i] - luma[i + width]);
+      grads[y * (width - 1) + x] = Math.abs(luma[i] - luma[i + 1]) + Math.abs(luma[i] - luma[i + width]);
     }
   }
-  edge /= (width - 1) * (h - 1);
+  grads.sort();
+  const edge = grads[Math.floor(grads.length * 0.98)];
 
   const parts = {
     haze: clamp((dark - 0.1) / 0.5),
     flatness: clamp(1 - contrast / 0.25),
-    blur: clamp(1 - edge / 0.1),
+    blur: clamp(1 - edge / 0.25),
   };
   const score = Math.round(100 * (0.5 * parts.haze + 0.3 * parts.flatness + 0.2 * parts.blur));
   return { ok: true, score, parts };

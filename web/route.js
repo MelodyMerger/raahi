@@ -28,8 +28,8 @@ export function rank(routes, season) {
   return [...routes].sort((a, b) => cost(a) - cost(b));
 }
 
-async function getJson(url, options) {
-  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(20000) });
+async function getJson(url, options, timeout = 20000) {
+  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeout) });
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
@@ -49,7 +49,8 @@ export async function airAt(points) {
 }
 
 /** Percentage of route points with mapped trees, woods or parks within 200 m. */
-async function greenery(line) {
+async function greenery(line, server) {
+  if (server.busy) return null;
   try {
     const pts = sample(line, 25);
     const around = `(around:200,${pts.map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(',')})`;
@@ -61,9 +62,9 @@ async function greenery(line) {
       try {
         data = await getJson('https://overpass-api.de/api/interpreter', {
           method: 'POST', body: new URLSearchParams({ data: query }),
-        });
+        }, 8000);
       } catch (error) {
-        if (attempt === 3) throw error;
+        if (attempt === 2) throw error;
         await new Promise((done) => setTimeout(done, 2000 * attempt));
       }
     }
@@ -72,6 +73,7 @@ async function greenery(line) {
     const hit = pts.filter((p) => greens.some((g) => metres(p, g) <= 250)).length;
     return Math.round((100 * hit) / pts.length);
   } catch {
+    server.busy = true; // do not keep the user waiting on every other route
     return null;
   }
 }
@@ -80,11 +82,12 @@ export async function findRoutes(from, to, reports) {
   const data = await getJson('https://router.project-osrm.org/route/v1/driving/'
     + `${from.lng},${from.lat};${to.lng},${to.lat}?alternatives=3&overview=full&geometries=geojson`);
   const routes = [];
+  const server = { busy: false };
   // One at a time: the public Overpass server rejects parallel requests.
   for (const r of data.routes) {
     const line = r.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
     const near = reports.filter((f) => line.some((p) => metres(p, [f.lat, f.lng]) <= 1000));
-    const [air, green] = await Promise.all([airAt(sample(line, 5)), greenery(line)]);
+    const [air, green] = await Promise.all([airAt(sample(line, 5)), greenery(line, server)]);
     routes.push({
       line, green,
       aqi: air?.aqi ?? null,
