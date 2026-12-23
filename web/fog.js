@@ -1,9 +1,12 @@
 // Fog estimate from a single daytime photo, computed on the device.
 // Fog lifts dark pixels, flattens contrast and softens edges; we measure all three.
 
+// Cut-offs: on 81 real photos (eval/README.md) a cut-off of 34 found only 48% of the foggy ones,
+// 28 finds 73% and still calls 72% of the clear ones clear. 28 is provisional: more photos,
+// Indian roads included, are needed to settle it. The gap of 30 to "very dense" is untested.
 export const LEVELS = [
-  { max: 34, id: 'clear', label: 'Clear / light', color: '#2e9e5b', tip: 'The road looks fine. Still, watch your speed.' },
-  { max: 64, id: 'dense', label: 'Dense fog', color: '#e8910c', tip: 'Use low beam and fog lamps, and keep your distance.' },
+  { max: 28, id: 'clear', label: 'Clear / light', color: '#2e9e5b', tip: 'The road looks fine. Still, watch your speed.' },
+  { max: 58, id: 'dense', label: 'Dense fog', color: '#e8910c', tip: 'Use low beam and fog lamps, and keep your distance.' },
   { max: 100, id: 'very-dense', label: 'Very dense', color: '#d13b3b', tip: 'Delay the trip if you can. If you must go, drive slowly and tell someone at home.' },
 ];
 

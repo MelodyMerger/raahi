@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze } from './web/fog.js';
+import { analyze, levelFor } from './web/fog.js';
 import { rank, sample } from './web/route.js';
 import { bestHour } from './web/weather.js';
 import { nearest } from './web/nearby.js';
@@ -22,8 +22,12 @@ function scene(fog, brightness = 1) {
 test('more fog gives a higher score', () => {
   const [clear, mid, thick] = [0, 0.5, 0.9].map((f) => analyze(scene(f), W, H).score);
   assert.ok(clear < mid && mid < thick, `${clear} ${mid} ${thick}`);
-  assert.ok(clear <= 34, `clear=${clear}`);
-  assert.ok(thick >= 65, `thick=${thick}`);
+  assert.equal(levelFor(clear).id, 'clear', `clear=${clear}`);
+  assert.equal(levelFor(thick).id, 'very-dense', `thick=${thick}`);
+});
+
+test('level cut-offs', () => {
+  assert.deepEqual([28, 29, 58, 59].map((s) => levelFor(s).id), ['clear', 'dense', 'dense', 'very-dense']);
 });
 
 test('dark photos are refused', () => {
