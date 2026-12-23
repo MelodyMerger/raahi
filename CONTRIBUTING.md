@@ -2,9 +2,8 @@
 
 ## Branches
 
-- `main` holds the version submitted to Winter Hacks (tag `winter-hacks-submission`). It is kept as submitted until the results are out.
-- `develop` is where new work goes. Merge it into `main` with a pull request once it is ready.
-- For a bigger change, branch off `develop` as `feature/<short-name>` or `fix/<short-name>`.
+- `main` is the working version. The Winter Hacks submission is kept under the tag `winter-hacks-submission`.
+- Small changes can go straight to `main`. For a bigger change, branch off as `feature/<short-name>` or `fix/<short-name>` and merge with a pull request.
 
 ## Commits
 
