@@ -1,10 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Raahi">
+  <title>Raahi</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#124a30"/><stop offset="1" stop-color="#2e9e5b"/></linearGradient>
-    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebf0ee" stop-opacity="0"/><stop offset=".5" stop-color="#ebf0ee" stop-opacity=".75"/><stop offset="1" stop-color="#ebf0ee" stop-opacity="0"/></linearGradient>
+    <linearGradient id="raahi-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12263f"/><stop offset="1" stop-color="#6f97bd"/></linearGradient>
+    <linearGradient id="raahi-pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe9f3"/></linearGradient>
+    <radialGradient id="raahi-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <path d="M29 19h6l15 40H14z" fill="#f4f6f4"/>
-  <path d="M31.2 21h1.6v6h-1.6zM30.8 33h2.4v7h-2.4zM30.2 46h3.6v9h-3.6z" fill="#e8910c"/>
-  <rect y="22" width="64" height="16" fill="url(#fog)"/>
+  <rect width="64" height="64" rx="16" fill="url(#raahi-bg)"/>
+  <!-- a pin: the place you are heading to -->
+  <path d="M32 7C21.8 7 14 14.6 14 24.2 14 36.5 32 55 32 55S50 36.5 50 24.2C50 14.6 42.2 7 32 7Z" fill="url(#raahi-pin)"/>
+  <!-- the road (raah) winding up through the pin to a warm light -->
+  <path d="M32.5 54C31 46 22.5 43.5 26 35.5 29.5 28 38.5 29 36 17" fill="none" stroke="#12263f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32.5 54C31 46 22.5 43.5 26 35.5 29.5 28 38.5 29 36 17" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.6 3.4"/>
+  <circle cx="36" cy="15" r="9.5" fill="url(#raahi-glow)"/>
+  <circle cx="36" cy="15" r="3" fill="#ffd166"/>
+  <!-- fog drifting across the lower half -->
+  <path d="M4 44C12 39 19 49 28 44S44 39 60 44" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M10 52C17 48 23 56 32 52S48 48 56 52" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3.4" stroke-linecap="round"/>
 </svg>
