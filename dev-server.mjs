@@ -11,8 +11,8 @@ const handler = makeHandler({
 });
 
 const FILES = ['index.html', 'app.js', 'fog.js', 'route.js', 'weather.js', 'nearby.js', 'config.js', 'style.css', 'sw.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+  'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const port = process.env.PORT || 5173;
 
 createServer(async (req, res) => {

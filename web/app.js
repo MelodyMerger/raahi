@@ -113,7 +113,6 @@ map.on('click', (e) => {
 $('pickdest').onclick = () => setPicking(!picking);
 $('mapdest').onclick = () => setPicking(!picking);
 $('mapclear').onclick = clearDest;
-$('season').value = [10, 11, 0, 1].includes(new Date().getMonth()) ? 'winter' : 'summer';
 
 let found = [];
 function drawRoutes() {
@@ -161,7 +160,22 @@ function drawRoutes() {
   });
   if (lines.length) map.fitBounds(lines[0].getBounds());
 }
-$('season').onchange = () => { if (found.length) drawRoutes(); };
+// Season: changes the look of the whole page and what the route check favours.
+const VIBE = { winter: 'Stay warm. Drive slow. 🧣', summer: 'Stay cool. Stay safe. 😎' };
+function setSeason(season, remember = true) {
+  document.documentElement.dataset.season = season;
+  $('season').value = season;
+  $('vibe').textContent = VIBE[season];
+  for (const b of document.querySelectorAll('.seasons button')) b.setAttribute('aria-pressed', String(b.dataset.season === season));
+  document.querySelector('meta[name=theme-color]').content = season === 'winter' ? '#2a1c30' : '#ff8a2a';
+  if (remember) try { localStorage.setItem('raahi-season', season); } catch { /* private mode */ }
+  if (found.length) drawRoutes();
+}
+for (const b of document.querySelectorAll('.seasons button')) b.onclick = () => setSeason(b.dataset.season);
+$('season').onchange = () => setSeason($('season').value);
+let saved = null;
+try { saved = localStorage.getItem('raahi-season'); } catch { /* private mode */ }
+setSeason(VIBE[saved] ? saved : [10, 11, 0, 1].includes(new Date().getMonth()) ? 'winter' : 'summer', false);
 
 $('compare').onclick = async () => {
   $('compare').disabled = true;

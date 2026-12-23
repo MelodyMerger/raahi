@@ -11,10 +11,13 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
 
-header { position: relative; overflow: hidden; padding: 22px 20px 26px; display: flex; align-items: center; gap: 14px;
+header { position: relative; overflow: hidden; overflow: clip; padding: 22px 20px 26px; display: flex; align-items: center; gap: 14px;
   background: radial-gradient(120% 140% at 0% 0%, #1f6b43 0%, #0c2a1b 55%, #08110c 100%); color: #fff; border-radius: 0 0 28px 28px; }
 header::after { content: ''; position: absolute; right: -40px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(198, 255, 77, .35), transparent 70%); }
-header img { width: 54px; height: 54px; border-radius: 16px; box-shadow: 0 0 0 3px rgba(198, 255, 77, .5), 0 8px 20px rgba(0, 0, 0, .4); }
+/* The logo is its own file (logo.svg) and keeps its colours in every season. */
+header .logo { width: 54px; height: 54px; flex: none; border-radius: 16px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 8px 20px rgba(0, 0, 0, .35); position: relative; z-index: 1; }
+.brand { flex: 1; min-width: 0; position: relative; z-index: 1; }
+#vibe { font-weight: 700; font-size: .85rem; margin-top: 4px; }
 h1 { margin: 0; font-size: 1.9rem; font-weight: 800; letter-spacing: -.5px; }
 header p { margin: 2px 0 0; opacity: .85; font-size: .95rem; }
 footer { padding: 18px 20px 32px; color: var(--muted); font-size: .8rem; text-align: center; }
@@ -76,3 +79,54 @@ select { padding: 14px 16px; border-radius: 999px; border: 1px solid var(--line)
   h1 { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Seasons ---------- */
+.seasons { display: flex; gap: 6px; position: relative; z-index: 1; background: rgba(0, 0, 0, .25); padding: 4px; border-radius: 999px; }
+.seasons button { border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-size: .85rem; font-weight: 800; background: transparent; color: #fff; cursor: pointer; transition: background .2s, transform .12s; }
+.seasons button:active { transform: scale(.94); }
+.seasons button[aria-pressed=true] { background: #fff; color: #14231b; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.seasons button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+header { transition: background .5s; }
+body { transition: background .5s, color .3s; }
+
+/* Winter: cozy. Plum night, warm amber, slow snowfall. */
+html[data-season=winter] {
+  --bg: #1a1220; --card: #271c2d; --ink: #fff4e6; --muted: #c4aeb8; --line: #43304a; --soft: #34253b;
+  --neon: #ffb25e; --neon-ink: #2a1500; --violet: #ff7a8a; --shadow: 0 8px 30px rgba(0, 0, 0, .4);
+}
+html[data-season=winter] header { background: radial-gradient(120% 150% at 0% 0%, #5a3466 0%, #2b1a36 55%, #1a1220 100%); }
+html[data-season=winter] header::after { background: radial-gradient(circle, rgba(255, 178, 94, .4), transparent 70%); }
+html[data-season=winter] .btn { box-shadow: 0 6px 18px rgba(255, 178, 94, .2); }
+html[data-season=winter] .btn.secondary, html[data-season=winter] .btn:disabled { box-shadow: none; }
+html[data-season=winter] .route.best { box-shadow: 0 0 0 4px rgba(255, 178, 94, .15); }
+html[data-season=winter] #map { border-color: #43304a; }
+html[data-season=winter] body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: .55;
+  background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 140px 80px, #fff, transparent),
+    radial-gradient(3px 3px at 70px 140px, #fff, transparent), radial-gradient(2px 2px at 200px 20px, #fff, transparent),
+    radial-gradient(3px 3px at 260px 120px, #fff, transparent);
+  background-size: 300px 200px; animation: snow 14s linear infinite;
+}
+@keyframes snow { to { background-position: 40px 200px; } }
+
+/* Summer: sunny. Warm cream, orange sun, teal accents. */
+html[data-season=summer] {
+  --bg: #fff7e3; --card: #ffffff; --ink: #2b2110; --muted: #7a6a48; --line: #f3e3b8; --soft: #fff0cc;
+  --neon: #ff7a1a; --neon-ink: #ffffff; --violet: #0aa5c0; --shadow: 0 8px 30px rgba(255, 140, 40, .18);
+}
+html[data-season=summer] header { background: linear-gradient(135deg, #ffb340 0%, #ff7a1a 55%, #ff4d6d 100%); }
+html[data-season=summer] header::after { width: 240px; height: 240px; right: -60px; top: -90px; background: radial-gradient(circle, rgba(255, 244, 160, .95), rgba(255, 244, 160, 0) 68%); animation: sun 6s ease-in-out infinite alternate; }
+@keyframes sun { to { transform: scale(1.18); opacity: .85; } }
+html[data-season=summer] .btn { box-shadow: 0 6px 18px rgba(255, 122, 26, .3); }
+html[data-season=summer] .btn.secondary, html[data-season=summer] .btn:disabled { box-shadow: none; }
+html[data-season=summer] .route.best { box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+html[data-season=summer] #places a { color: #d65a00; }
+html[data-season=summer] h2 { color: #d65a00; }
+html[data-season=summer] .card h2:not(:first-child) { border-top-color: #f3d98f; }
+
+@media (max-width: 800px) {
+  header { flex-wrap: wrap; }
+  .seasons { width: 100%; }
+  .seasons button { flex: 1; padding: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-season=winter] body::before { animation: none; } }

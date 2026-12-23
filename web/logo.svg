@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Raahi">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#124a30"/><stop offset="1" stop-color="#2e9e5b"/></linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebf0ee" stop-opacity="0"/><stop offset=".5" stop-color="#ebf0ee" stop-opacity=".75"/><stop offset="1" stop-color="#ebf0ee" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <path d="M29 19h6l15 40H14z" fill="#f4f6f4"/>
+  <path d="M31.2 21h1.6v6h-1.6zM30.8 33h2.4v7h-2.4zM30.2 46h3.6v9h-3.6z" fill="#e8910c"/>
+  <rect y="22" width="64" height="16" fill="url(#fog)"/>
+</svg>
