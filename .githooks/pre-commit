@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the tests before every commit. Turn it on once with: git config core.hooksPath .githooks
+node --test test.mjs >/dev/null 2>&1 || {
+  echo "Tests failed, commit stopped. Run: node --test test.mjs"
+  exit 1
+}

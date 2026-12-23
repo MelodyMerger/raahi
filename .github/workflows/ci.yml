@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: |
+          for f in web/*.js; do node --check --input-type=module < "$f"; done
+          node --check backend/handler.mjs
+          node --check dev-server.mjs
+      - name: Tests
+        run: node --test test.mjs
