@@ -14,7 +14,37 @@ export const sample = (line, n) => {
   return Array.from({ length: k }, (_, i) => line[Math.round((i * (line.length - 1)) / Math.max(1, k - 1))]);
 };
 
-export const aqiLabel = (aqi) =>
+const MODIFIER = { 'sharp left': 'sharp left', left: 'left', 'slight left': 'slightly left', straight: 'straight',
+  'slight right': 'slightly right', right: 'right', 'sharp right': 'sharp right' };
+
+/** One OSRM step as a plain sentence, e.g. "Turn left onto Ring Road". */
+export function stepText({ maneuver: m = {}, name = '' }) {
+  const on = name ? ` onto ${name}` : '';
+  const side = MODIFIER[m.modifier] ?? '';
+  if (m.modifier === 'uturn') return `Make a U-turn${on}`;
+  switch (m.type) {
+    case 'depart': return `Head ${side || 'out'}${name ? ` on ${name}` : ''}`;
+    case 'arrive': return 'You have arrived at your destination';
+    case 'roundabout': case 'rotary': case 'roundabout turn':
+      return `At the roundabout take exit ${m.exit ?? ''}${on}`.replace('exit  ', 'exit ');
+    case 'merge': return `Merge${side ? ` ${side}` : ''}${on}`;
+    case 'on ramp': case 'off ramp': return `Take the ramp${on}`;
+    case 'fork': return `Keep ${side || 'straight'} at the fork${on}`;
+    case 'end of road': return `Turn ${side || 'around'} at the end of the road${on}`;
+    case 'turn': return side && side !== 'straight' ? `Turn ${side}${on}` : `Continue straight${on}`;
+    default: return `Continue${side && side !== 'straight' ? ` ${side}` : ''}${on}`;
+  }
+}
+
+/** Google Maps link that follows this route: its own points are passed as stops along the way. */
+export function googleMapsUrl(line) {
+  const pt = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+  const via = sample(line, 10).slice(1, -1).map(pt).join('|');
+  return `https://www.google.com/maps/dir/?api=1&origin=${pt(line[0])}&destination=${pt(line[line.length - 1])}`
+    + `&travelmode=driving${via ? `&waypoints=${via}` : ''}`;
+}
+
+export const aqiLabel =(aqi) =>
   aqi <= 50 ? 'Good' : aqi <= 100 ? 'Moderate' : aqi <= 150 ? 'Unhealthy for sensitive people'
     : aqi <= 200 ? 'Unhealthy' : aqi <= 300 ? 'Very unhealthy' : 'Hazardous';
 
@@ -80,7 +110,7 @@ async function greenery(line, server) {
 
 export async function findRoutes(from, to, reports) {
   const data = await getJson('https://router.project-osrm.org/route/v1/driving/'
-    + `${from.lng},${from.lat};${to.lng},${to.lat}?alternatives=3&overview=full&geometries=geojson`);
+    + `${from.lng},${from.lat};${to.lng},${to.lat}?alternatives=3&overview=full&geometries=geojson&steps=true`);
   const routes = [];
   const server = { busy: false };
   // One at a time: the public Overpass server rejects parallel requests.
@@ -90,6 +120,7 @@ export async function findRoutes(from, to, reports) {
     const [air, green] = await Promise.all([airAt(sample(line, 5)), greenery(line, server)]);
     routes.push({
       line, green,
+      steps: (r.legs ?? []).flatMap((leg) => leg.steps ?? []).map((s) => ({ text: stepText(s), metres: Math.round(s.distance) })),
       aqi: air?.aqi ?? null,
       fog: near.length ? Math.max(...near.map((f) => f.score)) : null,
       km: Math.round(r.distance / 100) / 10,

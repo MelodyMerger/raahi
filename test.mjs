@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, levelFor } from './web/fog.js';
-import { rank, sample } from './web/route.js';
+import { googleMapsUrl, rank, sample, stepText } from './web/route.js';
 import { bestHour } from './web/weather.js';
 import { nearest } from './web/nearby.js';
 import { makeHandler } from './backend/handler.mjs';
@@ -96,6 +96,19 @@ test('lists the nearest emergency places first and skips others', () => {
     { lat: 27, lon: 77, tags: { amenity: 'cafe' } },
   ], { lat: 27, lng: 77 }, 1);
   assert.deepEqual(found.map((p) => p.name), ['Near']);
+});
+
+test('turn-by-turn sentences and the Google Maps link', () => {
+  assert.equal(stepText({ maneuver: { type: 'turn', modifier: 'left' }, name: 'Ring Road' }), 'Turn left onto Ring Road');
+  assert.equal(stepText({ maneuver: { type: 'depart', modifier: 'straight' }, name: 'NH 19' }), 'Head straight on NH 19');
+  assert.equal(stepText({ maneuver: { type: 'roundabout', exit: 2 }, name: 'Mall Road' }), 'At the roundabout take exit 2 onto Mall Road');
+  assert.equal(stepText({ maneuver: { type: 'turn', modifier: 'uturn' } }), 'Make a U-turn');
+  assert.equal(stepText({ maneuver: { type: 'arrive' } }), 'You have arrived at your destination');
+  const line = Array.from({ length: 50 }, (_, i) => [27 + i / 100, 77 + i / 100]);
+  const url = new URL(googleMapsUrl(line));
+  assert.equal(url.searchParams.get('origin'), '27.00000,77.00000');
+  assert.equal(url.searchParams.get('destination'), '27.49000,77.49000');
+  assert.equal(url.searchParams.get('waypoints').split('|').length, 8);
 });
 
 test('installable app files are in place', async () => {

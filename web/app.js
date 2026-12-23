@@ -1,5 +1,5 @@
 import { analyze, levelFor } from './fog.js';
-import { airAt, aqiLabel, findRoutes, rank } from './route.js';
+import { airAt, aqiLabel, findRoutes, googleMapsUrl, rank } from './route.js';
 import { bestHour, forecast, hourCost } from './weather.js';
 import { KINDS, findNearby } from './nearby.js';
 
@@ -68,17 +68,51 @@ async function showAir() {
     : 'Air quality data is unavailable right now.';
 }
 
+// Buttons on the map itself: set the destination by tapping, or clear it.
+const ctl = L.control({ position: 'topright' });
+ctl.onAdd = () => {
+  const box = L.DomUtil.create('div', 'mapctl');
+  box.innerHTML = '<button type="button" id="mapdest">Set destination</button>'
+    + '<button type="button" id="mapclear" hidden>Clear</button><span id="maphint"></span>';
+  L.DomEvent.disableClickPropagation(box);
+  return box;
+};
+ctl.addTo(map);
+
+function setPicking(on) {
+  picking = on;
+  $('map').classList.toggle('picking', on);
+  $('mapdest').textContent = on ? 'Cancel' : dest ? 'Change destination' : 'Set destination';
+  $('maphint').textContent = on ? 'Now tap the place you want to go to.' : '';
+  if (on) say('Tap the map to set your destination.');
+}
+function clearDest() {
+  dest = null;
+  if (destPin) destPin.remove();
+  destPin = null;
+  found = [];
+  routeLayer.clearLayers();
+  $('routes').replaceChildren();
+  $('mapclear').hidden = true;
+  setPicking(false);
+  refreshCompare();
+}
+
 map.on('click', (e) => {
   if (!picking) return setSpot(e.latlng.lat, e.latlng.lng);
-  picking = false;
   dest = e.latlng;
   if (destPin) destPin.setLatLng(dest);
   else destPin = L.circleMarker(dest, { radius: 9, color: '#6a2fc4', fillOpacity: 0.9 }).addTo(map);
-  say('Destination set.');
+  destPin.bindTooltip('Destination').openTooltip();
+  $('mapclear').hidden = false;
+  setPicking(false);
+  say(spot ? 'Destination set. Press "Compare routes".' : 'Destination set. Now set your start: "Use my location" or tap the map.');
   refreshCompare();
 });
 
-$('pickdest').onclick = () => { picking = true; say('Tap the map to set your destination.'); };
+$('pickdest').onclick = () => setPicking(!picking);
+$('mapdest').onclick = () => setPicking(!picking);
+$('mapclear').onclick = clearDest;
 $('season').value = [10, 11, 0, 1].includes(new Date().getMonth()) ? 'winter' : 'summer';
 
 let found = [];
@@ -92,8 +126,36 @@ function drawRoutes() {
     const card = document.createElement('div');
     card.className = i ? 'route' : 'route best';
     const title = ranked.length === 1 ? 'Only route found' : i ? `Option ${i + 1}` : 'Recommended';
-    card.textContent = `${title}: ${r.km} km, ${r.minutes} min · AQI ${r.aqi ?? 'n/a'} · `
+    const info = document.createElement('div');
+    info.textContent = `${title}: ${r.km} km, ${r.minutes} min · AQI ${r.aqi ?? 'n/a'} · `
       + `Greenery ${r.green === null ? 'n/a' : `${r.green}%`} · Fog ${r.fog === null ? 'no reports' : levelFor(r.fog).label} · Road problems ${r.hazards}`;
+
+    // "Start directions": turn-by-turn list for this route, plus a Google Maps link that follows it.
+    const steps = document.createElement('ol');
+    steps.className = 'steps';
+    steps.hidden = true;
+    for (const s of r.steps) {
+      const li = document.createElement('li');
+      li.textContent = s.metres >= 50 ? `${s.text} (${s.metres >= 1000 ? `${(s.metres / 1000).toFixed(1)} km` : `${Math.round(s.metres / 10) * 10} m`})` : s.text;
+      steps.append(li);
+    }
+    const start = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Start directions' });
+    start.onclick = (ev) => {
+      ev.stopPropagation();
+      steps.hidden = !steps.hidden;
+      start.textContent = steps.hidden ? 'Start directions' : 'Hide directions';
+      lines.forEach((l, k) => l.setStyle(k === i ? { color: '#2e9e5b', weight: 7 } : { color: '#8a97ad', weight: 4 }));
+      lines[i].bringToFront();
+      map.fitBounds(lines[i].getBounds());
+    };
+    const gmaps = link('Open in Google Maps', googleMapsUrl(r.line));
+    gmaps.className = 'btn small secondary';
+    gmaps.onclick = (ev) => ev.stopPropagation();
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(start, gmaps);
+
+    card.append(info, actions, steps);
     card.onclick = () => map.fitBounds(lines[i].getBounds());
     $('routes').append(card);
   });
