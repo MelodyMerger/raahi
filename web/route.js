@@ -23,7 +23,7 @@ export function stepText({ maneuver: m = {}, name = '' }) {
   const side = MODIFIER[m.modifier] ?? '';
   if (m.modifier === 'uturn') return `Make a U-turn${on}`;
   switch (m.type) {
-    case 'depart': return `Head ${side || 'out'}${name ? ` on ${name}` : ''}`;
+    case 'depart': return side && side !== 'straight' ? `Head ${side}${name ? ` on ${name}` : ''}` : `Start driving${name ? ` on ${name}` : ''}`;
     case 'arrive': return 'You have arrived at your destination';
     case 'roundabout': case 'rotary': case 'roundabout turn':
       return `At the roundabout take exit ${m.exit ?? ''}${on}`.replace('exit  ', 'exit ');
@@ -35,6 +35,26 @@ export function stepText({ maneuver: m = {}, name = '' }) {
     default: return `Continue${side && side !== 'straight' ? ` ${side}` : ''}${on}`;
   }
 }
+
+/** An arrow or symbol that goes with a step sentence. */
+export function stepIcon(text) {
+  if (/arrived/i.test(text)) return '🏁';
+  if (/U-turn/i.test(text)) return '↩️';
+  if (/roundabout/i.test(text)) return '🔄';
+  if (/left/i.test(text)) return '⬅️';
+  if (/right/i.test(text)) return '➡️';
+  return '⬆️';
+}
+
+/** Live guidance: once the user is within `radius` metres of a step, the next one is up. Looks ahead, so rejoining the route further on still works. */
+export function nextStepIndex(steps, idx, pos, radius = 35) {
+  let reached = -1;
+  for (let j = idx; j < steps.length; j++) if (metres(pos, steps[j].at) < radius) reached = j;
+  return reached < 0 ? idx : Math.min(reached + 1, steps.length - 1);
+}
+
+/** True when the position is further than `limit` metres from every point of the route. */
+export const offRoute = (line, pos, limit = 250) => !line.some((p) => metres(p, pos) <= limit);
 
 /** Google Maps link that follows this route: its own points are passed as stops along the way. */
 export function googleMapsUrl(line) {
@@ -120,7 +140,9 @@ export async function findRoutes(from, to, reports) {
     const [air, green] = await Promise.all([airAt(sample(line, 5)), greenery(line, server)]);
     routes.push({
       line, green,
-      steps: (r.legs ?? []).flatMap((leg) => leg.steps ?? []).map((s) => ({ text: stepText(s), metres: Math.round(s.distance) })),
+      steps: (r.legs ?? []).flatMap((leg) => leg.steps ?? []).map((s) => ({
+        text: stepText(s), metres: Math.round(s.distance), at: [s.maneuver.location[1], s.maneuver.location[0]],
+      })),
       aqi: air?.aqi ?? null,
       fog: near.length ? Math.max(...near.map((f) => f.score)) : null,
       km: Math.round(r.distance / 100) / 10,

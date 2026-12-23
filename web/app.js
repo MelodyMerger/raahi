@@ -1,5 +1,5 @@
 import { analyze, levelFor } from './fog.js';
-import { airAt, aqiLabel, findRoutes, googleMapsUrl, rank } from './route.js';
+import { airAt, aqiLabel, findRoutes, googleMapsUrl, metres, nextStepIndex, offRoute, rank, stepIcon } from './route.js';
 import { bestHour, forecast, hourCost } from './weather.js';
 import { KINDS, findNearby } from './nearby.js';
 
@@ -87,6 +87,7 @@ function setPicking(on) {
   if (on) say('Tap the map to set your destination.');
 }
 function clearDest() {
+  stopNav();
   dest = null;
   if (destPin) destPin.remove();
   destPin = null;
@@ -115,49 +116,136 @@ $('mapdest').onclick = () => setPicking(!picking);
 $('mapclear').onclick = clearDest;
 
 let found = [];
+let ranked = [];
+let lines = [];
+let chosen = 0;
+let nav = null; // live guidance: { route, idx, pos, follow, watch }
+let you = null;
+const LETTER = 'ABCDEFGH';
+const fmt = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
+
+function paintRoutes() {
+  lines.forEach((l, k) => l.setStyle(k === chosen
+    ? { color: '#2e9e5b', weight: 7, opacity: 1 } : { color: '#8a97ad', weight: 4, opacity: nav ? 0.35 : 1 }));
+  lines[chosen]?.bringToFront();
+  [...$('routes').children].forEach((c, k) => c.classList.toggle('selected', k === chosen));
+}
+function choose(i, fit = true) {
+  chosen = i;
+  paintRoutes();
+  if (fit) map.fitBounds(lines[i].getBounds());
+}
+
+// Live guidance on this same map: next turn in a bar over the map, your position as a blue dot.
+function showStep() {
+  const steps = nav.route.steps;
+  const s = steps[nav.idx];
+  const last = nav.idx === steps.length - 1;
+  $('navicon').textContent = stepIcon(s.text);
+  $('navtext').textContent = s.text;
+  $('navdist').textContent = nav.pos
+    ? `${last ? 'To go' : 'In'} ${fmt(metres(nav.pos, s.at))} · step ${nav.idx + 1} of ${steps.length}`
+    : `Step ${nav.idx + 1} of ${steps.length}`;
+  $('navprev').disabled = nav.idx === 0;
+  $('navnext').disabled = last;
+}
+function stopNav() {
+  if (!nav) return;
+  if (nav.watch !== null) navigator.geolocation.clearWatch(nav.watch);
+  if (you) you.remove();
+  you = null;
+  nav = null;
+  $('nav').hidden = true;
+  paintRoutes();
+}
+function onPosition({ coords }) {
+  if (!nav) return;
+  nav.pos = [coords.latitude, coords.longitude];
+  if (you) you.setLatLng(nav.pos);
+  else you = L.circleMarker(nav.pos, { radius: 9, color: '#fff', weight: 3, fillColor: '#1f6feb', fillOpacity: 1 }).addTo(map);
+  nav.idx = nextStepIndex(nav.route.steps, nav.idx, nav.pos);
+  const last = nav.route.steps.length - 1;
+  const arrived = nav.idx === last && metres(nav.pos, nav.route.steps[last].at) < 35;
+  $('navnote').textContent = arrived ? 'You have arrived. Safe travels!' : offRoute(nav.route.line, nav.pos) ? 'You are off this route. Get back on it, or press Stop and compare again.' : '';
+  showStep();
+  if (nav.follow) map.setView(nav.pos, Math.max(map.getZoom(), 16));
+  if (arrived && nav.watch !== null) { navigator.geolocation.clearWatch(nav.watch); nav.watch = null; }
+}
+function startNav(i) {
+  stopNav();
+  choose(i, false);
+  nav = { route: ranked[i], idx: 0, pos: null, follow: true, watch: null };
+  $('navtitle').textContent = `Option ${LETTER[i]}${ranked.length === 1 ? '' : ''} · ${ranked[i].km} km, ${ranked[i].minutes} min`;
+  $('navnote').textContent = '';
+  $('nav').hidden = false;
+  paintRoutes();
+  showStep();
+  map.fitBounds(lines[i].getBounds());
+  $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!navigator.geolocation) { $('navnote').textContent = 'No location on this device. Use ◀ ▶ to go through the steps.'; return; }
+  nav.watch = navigator.geolocation.watchPosition(onPosition,
+    () => { if (nav) $('navnote').textContent = 'Location is off, so use ◀ ▶ to go through the steps.'; },
+    { enableHighAccuracy: true, maximumAge: 2000 });
+}
+function stepTo(delta) {
+  const steps = nav.route.steps;
+  nav.idx = Math.min(steps.length - 1, Math.max(0, nav.idx + delta));
+  showStep();
+  if (!nav.pos) map.setView(steps[nav.idx].at, 16);
+}
+$('navprev').onclick = () => stepTo(-1);
+$('navnext').onclick = () => stepTo(1);
+$('navstop').onclick = stopNav;
+$('navfollow').onclick = () => {
+  if (!nav) return;
+  nav.follow = true;
+  map.setView(nav.pos ?? nav.route.steps[nav.idx].at, 16);
+};
+map.on('dragstart', () => { if (nav) nav.follow = false; });
+
 function drawRoutes() {
+  stopNav();
   routeLayer.clearLayers();
   $('routes').replaceChildren();
-  const ranked = rank(found, $('season').value);
-  const lines = ranked.map((r, i) =>
-    L.polyline(r.line, { color: i ? '#8a97ad' : '#2e9e5b', weight: i ? 4 : 7 }).addTo(routeLayer));
+  ranked = rank(found, $('season').value);
+  lines = ranked.map((r) => L.polyline(r.line, { color: '#8a97ad', weight: 4 }).addTo(routeLayer));
+  chosen = 0;
   ranked.forEach((r, i) => {
     const card = document.createElement('div');
     card.className = i ? 'route' : 'route best';
-    const title = ranked.length === 1 ? 'Only route found' : i ? `Option ${i + 1}` : 'Recommended';
+    const title = ranked.length === 1 ? 'Only route found' : `Option ${LETTER[i]}${i ? '' : ' · Recommended'}`;
     const info = document.createElement('div');
     info.textContent = `${title}: ${r.km} km, ${r.minutes} min · AQI ${r.aqi ?? 'n/a'} · `
       + `Greenery ${r.green === null ? 'n/a' : `${r.green}%`} · Fog ${r.fog === null ? 'no reports' : levelFor(r.fog).label} · Road problems ${r.hazards}`;
 
-    // "Start directions": turn-by-turn list for this route, plus a Google Maps link that follows it.
+    // The steps list, for reading ahead.
     const steps = document.createElement('ol');
     steps.className = 'steps';
     steps.hidden = true;
     for (const s of r.steps) {
       const li = document.createElement('li');
-      li.textContent = s.metres >= 50 ? `${s.text} (${s.metres >= 1000 ? `${(s.metres / 1000).toFixed(1)} km` : `${Math.round(s.metres / 10) * 10} m`})` : s.text;
+      li.textContent = s.metres >= 50 ? `${s.text} (${fmt(s.metres)})` : s.text;
       steps.append(li);
     }
-    const start = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Start directions' });
-    start.onclick = (ev) => {
-      ev.stopPropagation();
-      steps.hidden = !steps.hidden;
-      start.textContent = steps.hidden ? 'Start directions' : 'Hide directions';
-      lines.forEach((l, k) => l.setStyle(k === i ? { color: '#2e9e5b', weight: 7 } : { color: '#8a97ad', weight: 4 }));
-      lines[i].bringToFront();
-      map.fitBounds(lines[i].getBounds());
+    const mk = (text, cls, onclick) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: `btn small ${cls}`, textContent: text });
+      b.onclick = (ev) => { ev.stopPropagation(); onclick(b); };
+      return b;
     };
-    const gmaps = link('Open in Google Maps', googleMapsUrl(r.line));
+    const start = mk('▶ Start directions', '', () => startNav(i));
+    const list = mk('Steps', 'secondary', (b) => { steps.hidden = !steps.hidden; b.textContent = steps.hidden ? 'Steps' : 'Hide steps'; });
+    const gmaps = link('Google Maps', googleMapsUrl(r.line));
     gmaps.className = 'btn small secondary';
     gmaps.onclick = (ev) => ev.stopPropagation();
     const actions = document.createElement('div');
     actions.className = 'actions';
-    actions.append(start, gmaps);
+    actions.append(start, list, gmaps);
 
     card.append(info, actions, steps);
-    card.onclick = () => map.fitBounds(lines[i].getBounds());
+    card.onclick = () => choose(i);
     $('routes').append(card);
   });
+  paintRoutes();
   if (lines.length) map.fitBounds(lines[0].getBounds());
 }
 // Season: changes the look of the whole page and what the route check favours.

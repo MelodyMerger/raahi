@@ -130,3 +130,27 @@ html[data-season=summer] .card h2:not(:first-child) { border-top-color: #f3d98f;
   .seasons button { flex: 1; padding: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-season=winter] body::before { animation: none; } }
+
+/* ---------- Live directions on the map ---------- */
+.mapbox { position: relative; }
+#nav { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 1000; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); animation: pop .3s; }
+.navtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
+#navstop { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--danger); color: #fff; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+.navmain { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+#navicon { font-size: 2.2rem; line-height: 1; }
+#navtext { font-size: 1.15rem; font-weight: 800; line-height: 1.25; }
+#navnote:not(:empty) { margin: 4px 0; padding: 6px 10px; border-radius: 12px; background: var(--soft); font-size: .8rem; }
+#navnote:empty { display: none; }
+.navbtns { display: flex; gap: 8px; }
+.navbtns button { flex: 1; border: 1px solid var(--line); border-radius: 999px; padding: 10px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.navbtns button:last-child { background: var(--neon); color: var(--neon-ink); border-color: transparent; }
+.navbtns button:disabled { opacity: .35; cursor: default; }
+.route.selected { outline: 3px solid var(--violet); outline-offset: 1px; }
+@media (max-width: 800px) {
+  #nav { left: 8px; right: 8px; bottom: 8px; padding: 8px 12px; border-radius: 18px; }
+  #navtext { font-size: 1rem; }
+  #navicon { font-size: 1.7rem; }
+  .navmain { margin: 2px 0 6px; }
+  .navbtns button { padding: 8px; }
+  #map { height: 56vh; }
+}

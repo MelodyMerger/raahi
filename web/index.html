@@ -72,7 +72,19 @@
     <section class="mapwrap">
       <p id="near" role="status">Use your location or tap the map to see the fog near you.</p>
       <p id="air" hidden></p>
-      <div id="map"></div>
+      <div class="mapbox">
+        <div id="map"></div>
+        <div id="nav" hidden>
+          <div class="navtop"><strong id="navtitle"></strong><button type="button" id="navstop">✕ Stop</button></div>
+          <div class="navmain"><span id="navicon" aria-hidden="true">⬆️</span><div><div id="navtext"></div><small id="navdist"></small></div></div>
+          <p id="navnote" role="status"></p>
+          <div class="navbtns">
+            <button type="button" id="navprev" aria-label="Previous step">◀</button>
+            <button type="button" id="navfollow">📍 Recenter</button>
+            <button type="button" id="navnext" aria-label="Next step">▶</button>
+          </div>
+        </div>
+      </div>
       <p class="legend">
         <span style="--c:#2e9e5b">Clear / light</span>
         <span style="--c:#e8910c">Dense</span>

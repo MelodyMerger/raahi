@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, levelFor } from './web/fog.js';
-import { googleMapsUrl, rank, sample, stepText } from './web/route.js';
+import { googleMapsUrl, nextStepIndex, offRoute, rank, sample, stepIcon, stepText } from './web/route.js';
 import { bestHour } from './web/weather.js';
 import { nearest } from './web/nearby.js';
 import { makeHandler } from './backend/handler.mjs';
@@ -100,7 +100,7 @@ test('lists the nearest emergency places first and skips others', () => {
 
 test('turn-by-turn sentences and the Google Maps link', () => {
   assert.equal(stepText({ maneuver: { type: 'turn', modifier: 'left' }, name: 'Ring Road' }), 'Turn left onto Ring Road');
-  assert.equal(stepText({ maneuver: { type: 'depart', modifier: 'straight' }, name: 'NH 19' }), 'Head straight on NH 19');
+  assert.equal(stepText({ maneuver: { type: 'depart', modifier: 'straight' }, name: 'NH 19' }), 'Start driving on NH 19');
   assert.equal(stepText({ maneuver: { type: 'roundabout', exit: 2 }, name: 'Mall Road' }), 'At the roundabout take exit 2 onto Mall Road');
   assert.equal(stepText({ maneuver: { type: 'turn', modifier: 'uturn' } }), 'Make a U-turn');
   assert.equal(stepText({ maneuver: { type: 'arrive' } }), 'You have arrived at your destination');
@@ -119,4 +119,18 @@ test('installable app files are in place', async () => {
   for (const i of m.icons) assert.ok(existsSync(`web/${i.src}`), i.src);
   const shell = /const SHELL = (\[.*\]);/.exec(readFileSync('web/sw.js', 'utf8'));
   for (const f of JSON.parse(shell[1].replace(/'/g, '"'))) assert.ok(f === './' || existsSync(`web/${f}`), f);
+});
+
+test('live guidance moves on, notices a wrong turn, and picks an icon', () => {
+  const steps = [{ at: [27, 77] }, { at: [27.01, 77] }, { at: [27.02, 77] }];
+  assert.equal(nextStepIndex(steps, 0, [27, 77]), 1, 'standing on step 0 means step 1 is next');
+  assert.equal(nextStepIndex(steps, 1, [27.005, 77]), 1, 'halfway to step 1 stays on step 1');
+  assert.equal(nextStepIndex(steps, 1, [27.01, 77]), 2, 'at step 1 moves to step 2');
+  assert.equal(nextStepIndex(steps, 2, [27.02, 77]), 2, 'never goes past the last step');
+  assert.equal(nextStepIndex(steps, 0, [27.02, 77]), 2, 'rejoining further along skips ahead');
+  const line = [[27, 77], [27.01, 77], [27.02, 77]];
+  assert.equal(offRoute(line, [27.01, 77.0005]), false);
+  assert.equal(offRoute(line, [27.01, 77.05]), true);
+  assert.deepEqual(['Turn left onto X', 'Turn right', 'Make a U-turn', 'Continue', 'You have arrived at your destination'].map(stepIcon),
+    ['⬅️', '➡️', '↩️', '⬆️', '🏁']);
 });
