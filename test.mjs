@@ -97,3 +97,13 @@ test('lists the nearest emergency places first and skips others', () => {
   ], { lat: 27, lng: 77 }, 1);
   assert.deepEqual(found.map((p) => p.name), ['Near']);
 });
+
+test('installable app files are in place', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const m = JSON.parse(readFileSync('web/manifest.webmanifest', 'utf8'));
+  assert.equal(m.display, 'standalone');
+  assert.ok(m.icons.some((i) => i.sizes === '192x192') && m.icons.some((i) => i.sizes === '512x512'));
+  for (const i of m.icons) assert.ok(existsSync(`web/${i.src}`), i.src);
+  const shell = /const SHELL = (\[.*\]);/.exec(readFileSync('web/sw.js', 'utf8'));
+  for (const f of JSON.parse(shell[1].replace(/'/g, '"'))) assert.ok(f === './' || existsSync(`web/${f}`), f);
+});
