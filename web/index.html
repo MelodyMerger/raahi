@@ -14,13 +14,16 @@
 </head>
 <body>
   <header>
-    <h1>Raahi</h1>
-    <p>Know your road before you go.</p>
+    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <div>
+      <h1>Raahi</h1>
+      <p>Know your road before you go.</p>
+    </div>
   </header>
   <main>
     <section class="card">
-      <h2>1. Take a photo of the road</h2>
-      <label class="btn">Take or choose a photo
+      <h2>📸 1. Snap the road</h2>
+      <label class="btn">📷 Take or choose a photo
         <input id="photo" type="file" accept="image/*" capture="environment" hidden>
       </label>
       <img id="preview" alt="Selected photo" hidden>
@@ -31,28 +34,28 @@
         <p id="tip"></p>
       </div>
 
-      <h2>2. Set the location</h2>
-      <button id="locate" class="btn secondary" type="button">Use my location</button>
+      <h2>📍 2. Where are you?</h2>
+      <button id="locate" class="btn secondary" type="button">📍 Use my location</button>
       <small>Or tap on the map.</small>
       <button id="send" class="btn" type="button" disabled>Send report to the map</button>
       <p id="status" role="status"></p>
-      <button id="sos" class="btn sos" type="button">Emergency: hospital, police, pharmacy</button>
-      <button id="toilets" class="btn secondary" type="button">Public toilets nearby</button>
+      <button id="sos" class="btn sos" type="button">🚨 Emergency: hospital, police, pharmacy</button>
+      <button id="toilets" class="btn secondary" type="button">🚻 Public toilets nearby</button>
       <div id="places" role="status"></div>
-      <h2>3. Check a route (all year)</h2>
+      <h2>🧭 3. Find the safest route</h2>
       <small>Set your start above, then pick the destination.</small>
-      <button id="pickdest" class="btn secondary" type="button">Pick destination on map</button>
+      <button id="pickdest" class="btn secondary" type="button">🎯 Pick destination on map</button>
       <select id="season" aria-label="What matters most">
         <option value="winter">Winter: avoid fog and smog</option>
         <option value="summer">Summer: more greenery, cleaner air</option>
       </select>
-      <button id="compare" class="btn" type="button" disabled>Compare routes</button>
+      <button id="compare" class="btn" type="button" disabled>✨ Compare routes</button>
       <div id="routes" role="status"></div>
       <small>Route check sends your two points to OpenStreetMap-based and Open-Meteo services.</small>
-      <h2>4. When should I leave?</h2>
+      <h2>⏰ 4. When should I leave?</h2>
       <button id="when" class="btn secondary" type="button" disabled>Best time in the next 12 hours</button>
       <p id="whenout" role="status"></p>
-      <h2>5. Report a road problem here</h2>
+      <h2>🚧 5. Report a road problem</h2>
       <select id="hazard" aria-label="Road problem">
         <option value="waterlogging">Waterlogging</option>
         <option value="pothole">Bad potholes</option>

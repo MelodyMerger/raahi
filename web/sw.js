@@ -1,6 +1,6 @@
 // Keeps the app's own files so Raahi opens without a network. Live data (reports, weather,
 // routes, map tiles) is never cached here: those requests go straight to the network.
-const CACHE = 'raahi-shell-v2';
+const CACHE = 'raahi-shell-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'app.js', 'fog.js', 'route.js', 'weather.js', 'nearby.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
