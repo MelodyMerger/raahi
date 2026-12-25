@@ -157,3 +157,7 @@ html[data-season=summer] .card h2:not(:first-child) { border-top-color: #f3d98f;
 
 .navtools { display: flex; gap: 6px; }
 #navvoice { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: var(--soft); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+
+#safe { background: var(--soft); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; font-size: .88rem; animation: pop .3s; }
+#safe ul { margin: 8px 0; padding-left: 18px; }
+#safe li { margin-bottom: 6px; }

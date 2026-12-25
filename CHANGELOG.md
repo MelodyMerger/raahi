@@ -7,6 +7,7 @@
 - Installable app (PWA): manifest, icons, offline app shell.
 - "Set destination" button on the map; routes are Option A, B, ...; "Start directions" gives live turn-by-turn on the same map (GPS, step buttons, off-route warning).
 - Voice guidance: the phone reads the next turn aloud ("In 300 metres, turn left onto ..."), repeats it when close, warns once when off route, says when you arrive. On/off button, remembered.
+- "Which route is the safest?" button: explains the pick in plain words from air quality, fog reports, road problems, greenery and time, with the trade-off and what the data cannot tell. No AI or API key involved.
 - New look: dark and light themes, winter (cozy) and summer (sunny) styles, phone-first layout.
 - New logo (`web/logo.svg`): a pin with a winding road, fog and a fog lamp.
 - India fog impact numbers with sources in `research/fog-impact-india.md`.

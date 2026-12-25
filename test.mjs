@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, levelFor } from './web/fog.js';
-import { googleMapsUrl, nextStepIndex, offRoute, rank, sample, spokenDistance, speechFor, stepIcon, stepText } from './web/route.js';
+import { explainRoutes, googleMapsUrl, nextStepIndex, offRoute, rank, sample, spokenDistance, speechFor, stepIcon, stepText } from './web/route.js';
 import { bestHour } from './web/weather.js';
 import { nearest } from './web/nearby.js';
 import { makeHandler } from './backend/handler.mjs';
@@ -145,4 +145,22 @@ test('the voice says distances and turns plainly', () => {
   assert.equal(speechFor({ text: 'Turn left onto Ring Road' }, 40), 'Turn left onto Ring Road.');
   assert.equal(speechFor({ text: 'Turn left' }), 'Turn left.');
   assert.equal(speechFor({ text: 'You have arrived at your destination' }, 500), 'You have arrived at your destination.');
+});
+
+test('the safest-route answer uses only the data and names the trade-off', () => {
+  const a = { km: 160, minutes: 150, aqi: 120, fog: null, hazards: 0, green: 40 };
+  const b = { km: 150, minutes: 130, aqi: 310, fog: 70, hazards: 2, green: 10 };
+  const out = explainRoutes([a, b], 'winter');
+  assert.match(out.headline, /Option A looks safest/);
+  assert.match(out.headline, /winter/);
+  assert.equal(out.points.length, 1);
+  for (const bit of ['cleaner air (AQI 120 vs 310)', 'no fog reports, while Option B has very dense fog reported', 'fewer road problems (0 vs 2)', 'more greenery (40% vs 10%)', 'takes 20 min longer'])
+    assert.ok(out.points[0].includes(bit), bit);
+  assert.ok(out.caveats.some((c) => /not a guarantee/.test(c)));
+  const close = explainRoutes([{ ...a }, { ...a, minutes: 152 }], 'summer');
+  assert.match(close.points[0], /very close/);
+  assert.match(explainRoutes([{ ...a }, { ...a, minutes: 170 }], 'winter').points[0], /also 20 min quicker/);
+  const alone = explainRoutes([{ ...a, aqi: null }], 'winter');
+  assert.equal(alone.headline, 'Only one route was found.');
+  assert.ok(alone.caveats.some((c) => /Air quality was not available/.test(c)));
 });

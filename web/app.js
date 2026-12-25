@@ -1,5 +1,5 @@
 import { analyze, levelFor } from './fog.js';
-import { airAt, aqiLabel, findRoutes, googleMapsUrl, metres, nextStepIndex, offRoute, rank, speechFor, stepIcon } from './route.js';
+import { airAt, aqiLabel, explainRoutes, findRoutes, googleMapsUrl, metres, nextStepIndex, offRoute, rank, speechFor, stepIcon } from './route.js';
 import { bestHour, forecast, hourCost } from './weather.js';
 import { KINDS, findNearby } from './nearby.js';
 
@@ -128,7 +128,7 @@ function paintRoutes() {
   lines.forEach((l, k) => l.setStyle(k === chosen
     ? { color: '#2e9e5b', weight: 7, opacity: 1 } : { color: '#8a97ad', weight: 4, opacity: nav ? 0.35 : 1 }));
   lines[chosen]?.bringToFront();
-  [...$('routes').children].forEach((c, k) => c.classList.toggle('selected', k === chosen));
+  [...$('routes').querySelectorAll('.route')].forEach((c, k) => c.classList.toggle('selected', k === chosen));
 }
 function choose(i, fit = true) {
   chosen = i;
@@ -258,6 +258,25 @@ function drawRoutes() {
   ranked = rank(found, $('season').value);
   lines = ranked.map((r) => L.polyline(r.line, { color: '#8a97ad', weight: 4 }).addTo(routeLayer));
   chosen = 0;
+
+  // "Which route is safest?": the answer is built from the numbers on the cards below.
+  const ask = Object.assign(document.createElement('button'), { type: 'button', className: 'btn secondary', textContent: '🛡️ Which route is the safest?' });
+  const answer = document.createElement('div');
+  answer.id = 'safe';
+  answer.hidden = true;
+  ask.onclick = () => {
+    if (!answer.hidden) { answer.hidden = true; return; }
+    const out = explainRoutes(ranked, $('season').value, LETTER);
+    const h = Object.assign(document.createElement('strong'), { textContent: out.headline });
+    const list = document.createElement('ul');
+    for (const t of out.points) list.append(Object.assign(document.createElement('li'), { textContent: t }));
+    const note = Object.assign(document.createElement('small'), { textContent: out.caveats.join(' ') });
+    answer.replaceChildren(h, list, note);
+    answer.hidden = false;
+    choose(0);
+  };
+  $('routes').append(ask, answer);
+
   ranked.forEach((r, i) => {
     const card = document.createElement('div');
     card.className = i ? 'route' : 'route best';

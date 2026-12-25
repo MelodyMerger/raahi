@@ -1,3 +1,5 @@
+import { levelFor } from './fog.js';
+
 // Year-round route check: air quality, fog reports and mapped greenery along each route.
 // Data: OSRM (routes), Open-Meteo (air quality), OpenStreetMap via Overpass (greenery).
 
@@ -163,4 +165,48 @@ export async function findRoutes(from, to, reports) {
     });
   }
   return routes;
+}
+
+/**
+ * Plain-words answer to "which route is the safest?", built only from the data we have
+ * (air quality, fog reports, road problems, greenery, time). `routes` must already be ranked, best first.
+ */
+export function explainRoutes(routes, season, letters = 'ABCDEFGH') {
+  const name = (i) => (routes.length === 1 ? 'This route' : `Option ${letters[i]}`);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const fogName = (score) => { const l = levelFor(score); return l.id === 'clear' ? 'light fog' : /fog/i.test(l.label) ? l.label.toLowerCase() : `${l.label.toLowerCase()} fog`; };
+  const best = routes[0];
+  const points = [];
+  const caveats = [];
+
+  if (routes.length === 1) {
+    const facts = [
+      best.aqi == null ? null : `${aqiLabel(best.aqi).toLowerCase()} air (AQI ${best.aqi})`,
+      best.fog == null ? 'no fog reports' : `${fogName(best.fog)} reported`,
+      best.hazards ? `${plural(best.hazards, 'road problem')} reported` : 'no road problems reported',
+      best.green == null ? null : `${best.green}% greenery`,
+    ].filter(Boolean);
+    points.push(`${best.km} km, ${best.minutes} min: ${facts.join(', ')}.`);
+  } else {
+    routes.slice(1).forEach((other, k) => {
+      const j = k + 1;
+      const better = [];
+      if (best.aqi != null && other.aqi != null && best.aqi <= other.aqi - 15) better.push(`cleaner air (AQI ${best.aqi} vs ${other.aqi})`);
+      if ((best.fog ?? 0) + 10 <= (other.fog ?? 0)) {
+        better.push(best.fog == null ? `no fog reports, while ${name(j)} has ${fogName(other.fog)} reported` : 'less fog reported');
+      }
+      if ((best.hazards ?? 0) < (other.hazards ?? 0)) better.push(`fewer road problems (${best.hazards ?? 0} vs ${other.hazards})`);
+      if (best.green != null && other.green != null && best.green >= other.green + 10) better.push(`more greenery (${best.green}% vs ${other.green}%)`);
+      const slower = best.minutes - other.minutes;
+      const trade = slower >= 5 ? ` It takes ${slower} min longer.` : slower <= -5 ? ` It is also ${-slower} min quicker.` : '';
+      points.push(`${name(0)} vs ${name(j)}: ${better.length ? better.join('; ') : 'the routes are very close on safety, so time and the mix of factors decide'}.${trade}`);
+    });
+  }
+
+  const weight = season === 'summer' ? 'air quality and greenery count most in summer' : 'fog and air quality count most in winter';
+  const headline = routes.length === 1 ? 'Only one route was found.' : `${name(0)} looks safest (${weight}).`;
+  if (routes.every((r) => r.fog == null)) caveats.push('No fog reports on these routes does not mean it is clear. Reports exist only where people sent them.');
+  if (routes.some((r) => r.aqi == null)) caveats.push('Air quality was not available for every route.');
+  caveats.push('This is a suggestion from the data we have, not a guarantee. Drive by what you see on the road.');
+  return { headline, points, caveats };
 }
