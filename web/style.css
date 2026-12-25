@@ -161,3 +161,12 @@ html[data-season=summer] .card h2:not(:first-child) { border-top-color: #f3d98f;
 #safe { background: var(--soft); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; font-size: .88rem; animation: pop .3s; }
 #safe ul { margin: 8px 0; padding-left: 18px; }
 #safe li { margin-bottom: 6px; }
+
+/* ---------- Ask the reporter ---------- */
+#inbox { margin: 0 0 10px; padding: 12px 16px; border-radius: var(--radius); background: var(--violet); color: #fff; font-weight: 800; cursor: pointer; animation: pop .3s; }
+.qa { min-width: 190px; max-width: 250px; color: #14231b; }
+.qahead { font-weight: 800; margin-bottom: 6px; }
+.qarow { margin: 6px 0; font-size: .85rem; }
+.qalabel { margin: 8px 0 4px; font-size: .78rem; color: #52617a; }
+.qabtn { border: 1px solid #c5d2e6; background: #f2f6fb; border-radius: 999px; padding: 6px 10px; margin: 3px 4px 0 0; font: inherit; font-size: .78rem; font-weight: 700; color: #14231b; cursor: pointer; }
+.qabtn:hover { background: #e3ebf7; }

@@ -3,15 +3,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { makeHandler } from './backend/handler.mjs';
+import { memoryStore } from './backend/memory-store.mjs';
 
-const items = [];
-const handler = makeHandler({
-  put: async (r) => { items.unshift(r); },
-  since: async (t) => items.filter((r) => r.at >= t),
-});
+const handler = makeHandler(memoryStore());
 
 const FILES = ['index.html', 'app.js', 'fog.js', 'route.js', 'weather.js', 'nearby.js', 'config.js', 'style.css', 'sw.js', 'manifest.webmanifest',
-  'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+  'logo.svg', 'qa.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const port = process.env.PORT || 5173;
 

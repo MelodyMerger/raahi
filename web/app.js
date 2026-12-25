@@ -2,6 +2,7 @@ import { analyze, levelFor } from './fog.js';
 import { airAt, aqiLabel, explainRoutes, findRoutes, googleMapsUrl, metres, nextStepIndex, offRoute, rank, speechFor, stepIcon } from './route.js';
 import { bestHour, forecast, hourCost } from './weather.js';
 import { KINDS, findNearby } from './nearby.js';
+import { QA } from './qa.js';
 
 const $ = (id) => document.getElementById(id);
 const api = window.KOHRA_API;
@@ -404,29 +405,126 @@ $('photo').onchange = async (e) => {
   refreshSend();
 };
 
-async function load() {
+// ---- Ask the reporter: ready-made questions on a report, answered only by whoever made it ----
+let notes = [];
+let lastSig = '';
+let popupOpen = false;
+let openId = null;
+const markers = new Map();
+let shownPopup = null;
+map.on('popupopen', (e) => { shownPopup = e.popup; popupOpen = true; openId = e.popup._source?.reportId ?? null; });
+// An old popup closing after a new one opened must not count (it would let the next refresh close the new one).
+map.on('popupclose', (e) => { if (e.popup === shownPopup) { popupOpen = false; shownPopup = null; } });
+
+// The secret token we got when we made a report; it proves to the server that we are the reporter.
+const owned = () => { try { return JSON.parse(localStorage.getItem('raahi-owned') ?? '{}'); } catch { return {}; } };
+function saveOwned(map2) { try { localStorage.setItem('raahi-owned', JSON.stringify(map2)); } catch { /* private mode */ } }
+function remember(report) {
+  if (!report?.token) return;
+  saveOwned({ ...owned(), [report.id]: { t: report.token, at: report.at } });
+}
+async function postJson(body) {
+  const res = await fetch(`${api}/reports`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(res.status);
+  return res;
+}
+
+function popupFor(r, headline) {
+  const box = document.createElement('div');
+  box.className = 'qa';
+  box.append(Object.assign(document.createElement('div'), { textContent: headline, className: 'qahead' }));
+  const mine = owned()[r.id]?.t;
+  const mine2 = notes.filter((n) => n.reportId === r.id);
+  const asked = new Set(mine2.filter((n) => n.kind === 'q').map((n) => n.q));
+  const answers = new Map(mine2.filter((n) => n.kind === 'a').map((n) => [n.q, n.a]));
+  const act = async (body, failText) => {
+    try { await postJson(body); await load(true); } catch { say(failText); }
+  };
+  const btn = (text, onclick) => Object.assign(document.createElement('button'), { type: 'button', className: 'qabtn', textContent: text, onclick });
+
+  for (const q of asked) {
+    const row = document.createElement('div');
+    row.className = 'qarow';
+    row.append(Object.assign(document.createElement('b'), { textContent: QA[q].text }));
+    if (answers.has(q)) row.append(` ${QA[q].answers[answers.get(q)]}`);
+    else if (mine) {
+      row.append(' Someone asked. Your answer:');
+      const opts = document.createElement('div');
+      for (const [a, label] of Object.entries(QA[q].answers)) {
+        opts.append(btn(label, () => act({ answer: { reportId: r.id, reportAt: r.at, q, a, token: mine } }, 'Answer not sent. Please try again.')));
+      }
+      row.append(opts);
+    } else row.append(' Waiting for the reporter.');
+    box.append(row);
+  }
+  if (!mine) {
+    const askable = Object.keys(QA).filter((q) => !asked.has(q) && (!QA[q].only || QA[q].only === (r.type ?? 'fog')));
+    if (askable.length) {
+      box.append(Object.assign(document.createElement('div'), { textContent: 'Ask the reporter (they stay anonymous):', className: 'qalabel' }));
+      const opts = document.createElement('div');
+      for (const q of askable) opts.append(btn(QA[q].text, () => act({ ask: { reportId: r.id, reportAt: r.at, q } }, 'Question not sent. Please try again.')));
+      box.append(opts);
+    }
+  } else if (!asked.size) {
+    box.append(Object.assign(document.createElement('small'), { textContent: 'This is your report. If someone asks about it, you can answer here.' }));
+  }
+  return box;
+}
+
+// A line above the map when someone has asked about a report of yours.
+function showInbox() {
+  const mine = owned();
+  const waiting = notes.filter((n) => n.kind === 'q' && mine[n.reportId]
+    && !notes.some((m) => m.kind === 'a' && m.reportId === n.reportId && m.q === n.q));
+  const box = $('inbox');
+  box.hidden = !waiting.length;
+  box.textContent = waiting.length ? `💬 ${waiting.length} question${waiting.length === 1 ? '' : 's'} about your report${waiting.length === 1 ? '' : 's'}. Tap here to answer.` : '';
+  box.onclick = () => {
+    const m = markers.get(waiting[0]?.reportId);
+    if (m) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 14)); m.openPopup(); }
+  };
+}
+
+async function load(force = false) {
   try {
     const res = await fetch(`${api}/reports`);
     if (!res.ok) throw new Error(res.status);
-    ({ reports } = await res.json());
+    const data = await res.json();
+    const sig = JSON.stringify(data);
+    reports = data.reports;
+    notes = data.notes ?? [];
+    // Do not rebuild the map under someone who is reading a popup.
+    if (!force && popupOpen && sig === lastSig) return;
+    lastSig = sig;
+    // Forget secrets of reports that are long gone (judged by age, not by this one list, which can be stale).
+    const mine = owned();
+    const live = Object.fromEntries(Object.entries(mine).filter(([, o]) => Date.now() - o.at < 25 * 60 * 60 * 1000));
+    if (Object.keys(live).length !== Object.keys(mine).length) saveOwned(live);
+    // Clearing the layer closes any open popup, so remember which one to bring back.
+    const reopen = popupOpen ? openId : null;
     layer.clearLayers();
+    markers.clear();
     for (const r of reports) {
       const level = levelFor(r.score);
       const mins = Math.max(0, Math.round((Date.now() - r.at) / 60000));
       // Older reports fade out; they disappear after 3 hours.
+      let marker;
       if (!isFog(r)) {
-        L.circleMarker([r.lat, r.lng], { radius: 9, color: '#6b3f1d', fillOpacity: 0.85 })
-          .bindPopup(`${HAZARDS[r.type]}, ${mins} min ago`)
-          .addTo(layer);
-        continue;
+        marker = L.circleMarker([r.lat, r.lng], { radius: 9, color: '#6b3f1d', fillOpacity: 0.85 })
+          .bindPopup(popupFor(r, `${HAZARDS[r.type]}, ${mins} min ago`));
+      } else {
+        const fade = Math.max(0.25, 1 - mins / 180);
+        marker = L.circleMarker([r.lat, r.lng], { radius: 14, color: level.color, fillOpacity: 0.7 * fade, opacity: fade })
+          .bindPopup(popupFor(r, `${level.label} (${r.score}/100), ${mins} min ago`));
       }
-      const fade = Math.max(0.25, 1 - mins / 180);
-      L.circleMarker([r.lat, r.lng], { radius: 14, color: level.color, fillOpacity: 0.7 * fade, opacity: fade })
-        .bindPopup(`${level.label} (${r.score}/100), ${mins} min ago`)
-        .addTo(layer);
+      marker.reportId = r.id;
+      marker.addTo(layer);
+      markers.set(r.id, marker);
     }
+    if (reopen && markers.has(reopen)) markers.get(reopen).openPopup();
     $('count').textContent = `${reports.length} active report(s)`;
     showNear();
+    showInbox();
   } catch {
     $('count').textContent = 'Could not load reports';
   }
@@ -442,6 +540,7 @@ $('send').onclick = async () => {
       body: JSON.stringify({ ...spot, score }),
     });
     if (!res.ok) throw new Error(res.status);
+    remember(await res.json());
     say('Your report is on the map. Thank you!');
     score = null; // one report per photo
     await load();
@@ -480,6 +579,7 @@ $('sendhazard').onclick = async () => {
       body: JSON.stringify({ ...spot, type: $('hazard').value }),
     });
     if (!res.ok) throw new Error(res.status);
+    remember(await res.json());
     say('Road problem added to the map.');
     await load();
   } catch {

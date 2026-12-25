@@ -5,6 +5,9 @@ import { explainRoutes, googleMapsUrl, nextStepIndex, offRoute, rank, sample, sp
 import { bestHour } from './web/weather.js';
 import { nearest } from './web/nearby.js';
 import { makeHandler } from './backend/handler.mjs';
+import { memoryStore } from './backend/memory-store.mjs';
+import { QA as backendQA } from './backend/qa.mjs';
+import { QA as webQA } from './web/qa.js';
 
 const W = 160, H = 120;
 // Checkerboard "scene", optionally blended towards white haze.
@@ -36,8 +39,7 @@ test('dark photos are refused', () => {
 
 const call = (h, method, body) => h({ requestContext: { http: { method } }, body });
 function fresh(clock) {
-  const items = [];
-  return makeHandler({ put: async (r) => items.push(r), since: async (t) => items.filter((r) => r.at >= t) }, clock);
+  return makeHandler(memoryStore(), clock);
 }
 
 test('saves a rounded report and lists it', async () => {
@@ -163,4 +165,55 @@ test('the safest-route answer uses only the data and names the trade-off', () =>
   const alone = explainRoutes([{ ...a, aqi: null }], 'winter');
   assert.equal(alone.headline, 'Only one route was found.');
   assert.ok(alone.caveats.some((c) => /Air quality was not available/.test(c)));
+});
+
+// ---- Ask the reporter ----
+const post = (h, body) => call(h, 'POST', JSON.stringify(body));
+const json = (res) => JSON.parse(res.body);
+async function reported(h, extra = {}) {
+  const made = json(await post(h, { lat: 27.5, lng: 77.6, score: 0, type: 'waterlogging', ...extra }));
+  return { made, ref: { reportId: made.id, reportAt: made.at } };
+}
+
+test('the app and the backend share the same questions', () => {
+  assert.deepEqual(webQA, backendQA);
+});
+
+test('a new report gives the reporter a secret that is never listed', async () => {
+  const h = fresh();
+  const { made } = await reported(h);
+  assert.equal(typeof made.token, 'string');
+  assert.equal(made.owner, undefined);
+  const listed = json(await call(h, 'GET'));
+  assert.equal(JSON.stringify(listed).includes(made.token), false);
+  assert.equal(JSON.stringify(listed).includes('owner'), false);
+});
+
+test('anyone can ask, only the reporter can answer, once', async () => {
+  const h = fresh();
+  const { made, ref } = await reported(h);
+  assert.equal((await post(h, { ask: { ...ref, q: 'pass' } })).statusCode, 201);
+  assert.equal((await post(h, { ask: { ...ref, q: 'visibility' } })).statusCode, 400, 'fog question on a water report');
+  assert.equal((await post(h, { ask: { ...ref, q: 'nonsense' } })).statusCode, 400);
+  assert.equal((await post(h, { ask: { reportId: 'x', reportAt: 1, q: 'pass' } })).statusCode, 404);
+
+  assert.equal((await post(h, { answer: { ...ref, q: 'pass', a: 'no', token: 'wrong' } })).statusCode, 403);
+  assert.equal((await post(h, { answer: { ...ref, q: 'pass', a: 'knee', token: made.token } })).statusCode, 400, 'answer from another question');
+  assert.equal((await post(h, { answer: { ...ref, q: 'depth', a: 'knee', token: made.token } })).statusCode, 404, 'nobody asked depth');
+  assert.equal((await post(h, { answer: { ...ref, q: 'pass', a: 'no', token: made.token } })).statusCode, 201);
+  assert.equal((await post(h, { answer: { ...ref, q: 'pass', a: 'yes', token: made.token } })).statusCode, 409);
+
+  const { notes } = json(await call(h, 'GET'));
+  assert.deepEqual(notes.map((n) => [n.kind, n.q, n.a]).sort(), [['a', 'pass', 'no'], ['q', 'pass', undefined]]);
+});
+
+test('questions and answers disappear with the report', async () => {
+  let time = 1_000_000_000_000;
+  const h = fresh(() => time);
+  const { ref } = await reported(h, { type: 'fog', score: 60 });
+  await post(h, { ask: { ...ref, q: 'visibility' } });
+  assert.equal(json(await call(h, 'GET')).notes.length, 1);
+  time += 3 * 60 * 60 * 1000 + 1;
+  assert.equal(json(await call(h, 'GET')).notes.length, 0);
+  assert.equal((await post(h, { ask: { ...ref, q: 'visibility' } })).statusCode, 404);
 });
