@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, levelFor } from './web/fog.js';
-import { googleMapsUrl, nextStepIndex, offRoute, rank, sample, stepIcon, stepText } from './web/route.js';
+import { googleMapsUrl, nextStepIndex, offRoute, rank, sample, spokenDistance, speechFor, stepIcon, stepText } from './web/route.js';
 import { bestHour } from './web/weather.js';
 import { nearest } from './web/nearby.js';
 import { makeHandler } from './backend/handler.mjs';
@@ -133,4 +133,16 @@ test('live guidance moves on, notices a wrong turn, and picks an icon', () => {
   assert.equal(offRoute(line, [27.01, 77.05]), true);
   assert.deepEqual(['Turn left onto X', 'Turn right', 'Make a U-turn', 'Continue', 'You have arrived at your destination'].map(stepIcon),
     ['⬅️', '➡️', '↩️', '⬆️', '🏁']);
+});
+
+test('the voice says distances and turns plainly', () => {
+  assert.equal(spokenDistance(310), '300 metres');
+  assert.equal(spokenDistance(120), '100 metres');
+  assert.equal(spokenDistance(20), '50 metres');
+  assert.equal(spokenDistance(1500), '1.5 kilometres');
+  assert.equal(spokenDistance(2000), '2 kilometres');
+  assert.equal(speechFor({ text: 'Turn left onto Ring Road' }, 310), 'In 300 metres, turn left onto Ring Road.');
+  assert.equal(speechFor({ text: 'Turn left onto Ring Road' }, 40), 'Turn left onto Ring Road.');
+  assert.equal(speechFor({ text: 'Turn left' }), 'Turn left.');
+  assert.equal(speechFor({ text: 'You have arrived at your destination' }, 500), 'You have arrived at your destination.');
 });

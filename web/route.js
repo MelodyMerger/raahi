@@ -53,6 +53,19 @@ export function nextStepIndex(steps, idx, pos, radius = 35) {
   return reached < 0 ? idx : Math.min(reached + 1, steps.length - 1);
 }
 
+/** Distance as people say it: "300 metres", "1.5 kilometres". */
+export function spokenDistance(m) {
+  if (m >= 950) return `${Math.round(m / 100) / 10} kilometres`.replace('.0 ', ' ');
+  return `${Math.max(50, Math.round(m / 50) * 50)} metres`;
+}
+
+/** What the voice says for a step: with a distance ("In 300 metres, turn left") or on its own. */
+export function speechFor(step, metresAway = null) {
+  if (/arrived/i.test(step.text)) return 'You have arrived at your destination.';
+  if (metresAway === null || metresAway < 80) return `${step.text}.`;
+  return `In ${spokenDistance(metresAway)}, ${step.text.charAt(0).toLowerCase()}${step.text.slice(1)}.`;
+}
+
 /** True when the position is further than `limit` metres from every point of the route. */
 export const offRoute = (line, pos, limit = 250) => !line.some((p) => metres(p, pos) <= limit);
 

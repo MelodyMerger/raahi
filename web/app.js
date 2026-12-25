@@ -1,5 +1,5 @@
 import { analyze, levelFor } from './fog.js';
-import { airAt, aqiLabel, findRoutes, googleMapsUrl, metres, nextStepIndex, offRoute, rank, stepIcon } from './route.js';
+import { airAt, aqiLabel, findRoutes, googleMapsUrl, metres, nextStepIndex, offRoute, rank, speechFor, stepIcon } from './route.js';
 import { bestHour, forecast, hourCost } from './weather.js';
 import { KINDS, findNearby } from './nearby.js';
 
@@ -136,6 +136,47 @@ function choose(i, fit = true) {
   if (fit) map.fitBounds(lines[i].getBounds());
 }
 
+// Voice: the phone reads the next turn aloud (needs a speech voice on the device).
+const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let voiceOn = true;
+try { voiceOn = localStorage.getItem('raahi-voice') !== 'off'; } catch { /* private mode */ }
+function speak(text) {
+  if (!canSpeak || !voiceOn) return;
+  speechSynthesis.cancel();
+  const say = new SpeechSynthesisUtterance(text);
+  say.lang = 'en-IN';
+  say.rate = 0.95;
+  speechSynthesis.speak(say);
+}
+function paintVoice() {
+  $('navvoice').textContent = voiceOn ? '🔊 Voice on' : '🔇 Voice off';
+  $('navvoice').setAttribute('aria-pressed', String(voiceOn));
+}
+$('navvoice').hidden = !canSpeak;
+$('navvoice').onclick = () => {
+  voiceOn = !voiceOn;
+  try { localStorage.setItem('raahi-voice', voiceOn ? 'on' : 'off'); } catch { /* private mode */ }
+  paintVoice();
+  if (voiceOn) speak('Voice guidance is on.');
+  else if (canSpeak) speechSynthesis.cancel();
+};
+paintVoice();
+
+// Says each step once when it becomes the next one, and again when it is close.
+function announce() {
+  const steps = nav.route.steps;
+  const s = steps[nav.idx];
+  const away = nav.pos ? metres(nav.pos, s.at) : null;
+  if (nav.spoken !== nav.idx) {
+    nav.spoken = nav.idx;
+    nav.near = false;
+    speak(speechFor(s, nav.idx === 0 ? null : away));
+  } else if (away !== null && away < 80 && !nav.near && nav.idx < steps.length - 1) {
+    nav.near = true;
+    speak(speechFor(s, null));
+  }
+}
+
 // Live guidance on this same map: next turn in a bar over the map, your position as a blue dot.
 function showStep() {
   const steps = nav.route.steps;
@@ -155,6 +196,7 @@ function stopNav() {
   if (you) you.remove();
   you = null;
   nav = null;
+  if (canSpeak) speechSynthesis.cancel();
   $('nav').hidden = true;
   paintRoutes();
 }
@@ -166,20 +208,25 @@ function onPosition({ coords }) {
   nav.idx = nextStepIndex(nav.route.steps, nav.idx, nav.pos);
   const last = nav.route.steps.length - 1;
   const arrived = nav.idx === last && metres(nav.pos, nav.route.steps[last].at) < 35;
-  $('navnote').textContent = arrived ? 'You have arrived. Safe travels!' : offRoute(nav.route.line, nav.pos) ? 'You are off this route. Get back on it, or press Stop and compare again.' : '';
+  const off = !arrived && offRoute(nav.route.line, nav.pos);
+  $('navnote').textContent = arrived ? 'You have arrived. Safe travels!' : off ? 'You are off this route. Get back on it, or press Stop and compare again.' : '';
   showStep();
+  if (arrived) { if (!nav.done) speak('You have arrived at your destination.'); nav.done = true; }
+  else if (off) { if (!nav.warned) speak('You are off the route.'); nav.warned = true; }
+  else { nav.warned = false; announce(); }
   if (nav.follow) map.setView(nav.pos, Math.max(map.getZoom(), 16));
   if (arrived && nav.watch !== null) { navigator.geolocation.clearWatch(nav.watch); nav.watch = null; }
 }
 function startNav(i) {
   stopNav();
   choose(i, false);
-  nav = { route: ranked[i], idx: 0, pos: null, follow: true, watch: null };
+  nav = { route: ranked[i], idx: 0, pos: null, follow: true, watch: null, spoken: -1, near: false, warned: false, done: false };
   $('navtitle').textContent = `Option ${LETTER[i]}${ranked.length === 1 ? '' : ''} · ${ranked[i].km} km, ${ranked[i].minutes} min`;
   $('navnote').textContent = '';
   $('nav').hidden = false;
   paintRoutes();
   showStep();
+  announce();
   map.fitBounds(lines[i].getBounds());
   $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!navigator.geolocation) { $('navnote').textContent = 'No location on this device. Use ◀ ▶ to go through the steps.'; return; }
@@ -191,6 +238,7 @@ function stepTo(delta) {
   const steps = nav.route.steps;
   nav.idx = Math.min(steps.length - 1, Math.max(0, nav.idx + delta));
   showStep();
+  announce();
   if (!nav.pos) map.setView(steps[nav.idx].at, 16);
 }
 $('navprev').onclick = () => stepTo(-1);
